@@ -28,3 +28,17 @@
 .outlook-table small{color:var(--muted);font-weight:500}
 .outlook-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Projeção das rendas fixas cadastradas */
+.fixed-forecast{display:grid;gap:12px;margin-top:16px}
+.forecast-table tbody th{font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);text-align:left}
+.forecast-table tbody th small{font-size:11px;color:var(--muted);text-transform:none}
+.fixed-forecast[hidden]{display:none}
+.fixed-forecast[aria-busy="true"] .outlook-table-wrap{opacity:.5}
+.forecast-years{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.forecast-years select{min-width:110px}
+.forecast-table{min-width:620px}
+.forecast-table tbody th small{display:block;margin-top:2px}
+.forecast-table tfoot th,.forecast-table tfoot td{border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
+.forecast-table tfoot th{text-align:left;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.forecast-line{color:var(--green)}

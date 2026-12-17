@@ -466,39 +466,21 @@ def outlook_years(years) -> list[int]:
     return values
 
 
-def outlook(payload: dict, years=None, cdi_fetcher=None) -> dict:
-    """Projeção de uma aplicação de renda fixa (ainda sem salvar) com a taxa atual mantida até o prazo.
-
-    Os valores saem brutos e líquidos de IOF e IR, como se o resgate fosse feito na data.
-    Sem CDI informado, usa o CDI de hoje do Banco Central."""
-    if not isinstance(payload, dict):
-        raise ValueError('Dados do investimento inválidos')
-    horizons = outlook_years(years if years is not None else payload.get('outlook_years'))
-    data = {key: value for key, value in payload.items() if key != 'outlook_years'}
-    data['type'] = 'Renda fixa'
-    cdi_source = None
-    if data.get('profitability_type') == 'CDI' and data.get('cdi_rate') in (None, ''):
-        try:
-            fetched = (cdi_fetcher or investments.fetch_cdi_rate)()
-            data['cdi_rate'], cdi_source = fetched['rate'], fetched['source']
-        except Exception as exc:             # rede, resposta fora do padrão, etc.
-            raise ValueError('Não consegui buscar o CDI de hoje. Informe o CDI anual de referência.') from exc
-    item = investments.normalize_payload(data)
-    if investments.fixed_mode(item) == 'manual':
-        raise ValueError('Saldo manual não rende sozinho. Escolha atualização automática para projetar.')
-    annual = investments.fixed_annual_rate(item)
-    if annual is None:
-        raise ValueError('Informe o CDI de referência.' if item['profitability_type'] == 'CDI' else 'Informe o IPCA de referência.')
-
+def outlook_item(item: dict, horizons: list[int], cdi_source: str | None = None) -> dict | None:
+    """Projeção de uma renda fixa já normalizada, levando em conta resgates parciais já feitos."""
     today = investments.investment_today()
+    now = investments.fixed_state(item, today)
+    if now['value'] <= .004:
+        return None
+    annual = investments.fixed_annual_rate(item)
     start = date.fromisoformat(item['application_date'])
     maturity = date.fromisoformat(item['maturity_date']) if item.get('maturity_date') else None
-    principal = item['amount_invested']
+    principal = now['principal']
     exempt = bool(EXEMPT_NAME.search(fold(item['name'])))
 
     def row(day: date, **extra) -> dict:
         stop = min(day, maturity) if maturity else day
-        gross = investments.fixed_base_value(item, day)
+        gross = investments.fixed_state(item, day)['value']
         tax = 0.0 if exempt else redemption_tax(gross - principal, max(0, (stop - start).days))
         return {'date': day.isoformat(), 'gross': round(gross, 2), 'gain_gross': round(gross - principal, 2),
                 'tax': round(tax, 2), 'net': round(gross - tax, 2), 'gain_net': round(gross - tax - principal, 2),
@@ -521,3 +503,72 @@ def outlook(payload: dict, years=None, cdi_fetcher=None) -> dict:
         'maturity': row(maturity, years=None) if maturity and maturity > today else None,
         'rows': rows, 'notes': notes,
     }
+
+
+def outlook(payload: dict, years=None, cdi_fetcher=None) -> dict:
+    """Projeção de uma aplicação de renda fixa (ainda sem salvar) com a taxa atual mantida até o prazo.
+
+    Os valores saem brutos e líquidos de IOF e IR, como se o resgate fosse feito na data.
+    Sem CDI informado, usa o CDI de hoje do Banco Central."""
+    if not isinstance(payload, dict):
+        raise ValueError('Dados do investimento inválidos')
+    horizons = outlook_years(years if years is not None else payload.get('outlook_years'))
+    data = {key: value for key, value in payload.items() if key != 'outlook_years'}
+    data['type'] = 'Renda fixa'
+    cdi_source = None
+    if data.get('profitability_type') == 'CDI' and data.get('cdi_rate') in (None, ''):
+        data['cdi_rate'], cdi_source = current_cdi(cdi_fetcher)
+    item = investments.normalize_payload(data)
+    if investments.fixed_mode(item) == 'manual':
+        raise ValueError('Saldo manual não rende sozinho. Escolha atualização automática para projetar.')
+    if investments.fixed_annual_rate(item) is None:
+        raise ValueError('Informe o CDI de referência.' if item['profitability_type'] == 'CDI' else 'Informe o IPCA de referência.')
+    return outlook_item(item, horizons, cdi_source)
+
+
+def current_cdi(cdi_fetcher=None) -> tuple[float, str]:
+    try:
+        fetched = (cdi_fetcher or investments.fetch_cdi_rate)()
+        return fetched['rate'], fetched['source']
+    except Exception as exc:                 # rede, resposta fora do padrão, etc.
+        raise ValueError('Não consegui buscar o CDI de hoje. Informe o CDI anual de referência.') from exc
+
+
+def portfolio_outlook(user_id=None, years=None, cdi_fetcher=None) -> dict:
+    """Projeção de todas as rendas fixas já cadastradas, item a item e somadas por prazo."""
+    horizons = outlook_years(years)
+    store = investments.load_store(user_id)
+    items, skipped, fetched = [], [], None
+    for raw in store.get('investments', []):
+        if raw.get('type') != 'Renda fixa':
+            continue
+        name = raw.get('name') or 'Renda fixa'
+        if investments.calculated(raw)['current_value'] <= .004:
+            continue
+        if investments.fixed_mode(raw) == 'manual':
+            skipped.append({'id': raw['id'], 'name': name, 'reason': 'Saldo manual: o app não calcula rendimento para ele.'})
+            continue
+        data, source = dict(raw), None
+        if raw.get('profitability_type') == 'CDI' and raw.get('cdi_rate') is None:
+            try:
+                if fetched is None:
+                    fetched = current_cdi(cdi_fetcher)
+                data['cdi_rate'], source = fetched
+            except ValueError as exc:
+                skipped.append({'id': raw['id'], 'name': name, 'reason': str(exc)})
+                continue
+        if investments.fixed_annual_rate(data) is None:
+            skipped.append({'id': raw['id'], 'name': name, 'reason': 'Sem IPCA de referência: informe a taxa no investimento para projetar.'})
+            continue
+        result = outlook_item(data, horizons, source)
+        if result:
+            items.append({'id': raw['id'], 'name': name, 'institution': raw.get('institution', ''), 'rate': rate_label(raw), **result})
+    totals = []
+    for index, count in enumerate(horizons):
+        rows = [item['rows'][index] for item in items]
+        gross, tax, net = (round(sum(row[key] for row in rows), 2) for key in ('gross', 'tax', 'net'))
+        principal = sum(item['principal'] for item in items)
+        totals.append({'years': count, 'gross': gross, 'tax': tax, 'net': net, 'gain_net': round(net - principal, 2)})
+    return {'years': horizons, 'items': items, 'skipped': skipped, 'totals': totals,
+            'principal': round(sum(item['principal'] for item in items), 2),
+            'notes': [note for note in dict.fromkeys(note for item in items for note in item['notes'])]}

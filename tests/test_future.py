@@ -295,6 +295,53 @@ class FutureTests(unittest.TestCase):
         self.assertAlmostEqual(100 * .15, future.redemption_tax(100, 800))
         self.assertEqual(0.0, future.redemption_tax(-50, 5))
 
+    def test_registered_investments_get_the_same_outlook_and_totals(self):
+        self.fixed_income()
+        self.fixed_income(name='LCI Banco Y', institution='Banco Y', amount_invested=5000, contracted_rate=95)
+        self.fixed_income(name='Saldo manual', profitability_type='Outro', contracted_rate=1, valuation_mode='manual',
+                          current_value_manual=3000, current_value_date='2026-12-01')
+        self.fixed_income(name='CDB sem CDI', cdi_rate=None)
+        result = future.portfolio_outlook(cdi_fetcher=lambda: {'rate': 14.9, 'source': 'Banco Central'})
+        names = [item['name'] for item in result['items']]
+        self.assertEqual(['CDB Banco X', 'LCI Banco Y', 'CDB sem CDI'], names)
+        self.assertEqual(['Saldo manual'], [item['name'] for item in result['skipped']])
+        first = result['items'][0]
+        single = future.outlook({'name': 'CDB Banco X', 'institution': 'Banco X', 'amount_invested': 10000, 'application_date': '2026-06-17',
+                                 'profitability_type': 'CDI', 'contracted_rate': 110, 'cdi_rate': 12, 'valuation_mode': 'automatic'})
+        self.assertEqual(single['rows'], first['rows'])
+        fetched = result['items'][2]                     # sem CDI salvo: usa o CDI de hoje, sem gravar
+        self.assertEqual('Banco Central', fetched['cdi_source'])
+        self.assertEqual(14.9, fetched['cdi_rate'])
+        self.assertIsNone(next(item for item in investments.load_store(None)['investments'] if item['name'] == 'CDB sem CDI').get('cdi_rate'))
+        for index, total in enumerate(result['totals']):
+            self.assertAlmostEqual(sum(item['rows'][index]['net'] for item in result['items']), total['net'], delta=0.02)
+            self.assertAlmostEqual(sum(item['rows'][index]['tax'] for item in result['items']), total['tax'], delta=0.02)
+        self.assertEqual([1, 3, 5, 10], result['years'])
+        self.assertAlmostEqual(25000, result['principal'])
+        with self.assertRaises(ValueError):
+            future.portfolio_outlook(years=[0])
+
+    def test_failed_cdi_lookup_lists_the_item_as_skipped(self):
+        self.fixed_income(cdi_rate=None)
+        def broken():
+            raise OSError('sem rede')
+        result = future.portfolio_outlook(cdi_fetcher=broken)
+        self.assertEqual([], result['items'])
+        self.assertIn('CDI', result['skipped'][0]['reason'])
+
+    def test_partial_redemptions_shrink_the_projection(self):
+        item = investments.normalize_payload({'type': 'Renda fixa', 'name': 'CDB', 'institution': 'Banco', 'amount_invested': 10000,
+                                              'application_date': '2026-06-17', 'profitability_type': 'Prefixado', 'contracted_rate': 12,
+                                              'valuation_mode': 'automatic'})
+        full = future.outlook_item(item, [5])
+        item['redemptions'] = [{'date': '2026-10-01', 'fraction': .5, 'principal': 5000, 'net': 5300, 'reversed': False}]
+        half = future.outlook_item(item, [5])
+        self.assertEqual(5000, half['principal'])
+        self.assertAlmostEqual(full['rows'][0]['gross'] / 2, half['rows'][0]['gross'], delta=0.02)
+        self.assertAlmostEqual(full['rows'][0]['tax'] / 2, half['rows'][0]['tax'], delta=0.02)
+        item['redemptions'][0]['fraction'] = 1
+        self.assertIsNone(future.outlook_item(item, [5]))
+
     def test_lci_by_name_is_tax_exempt(self):
         self.steady_year()
         self.fixed_income(name='LCI Banco Y', institution='Banco Y')

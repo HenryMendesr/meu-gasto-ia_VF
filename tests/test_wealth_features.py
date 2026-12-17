@@ -236,7 +236,12 @@ class WealthFeaturesTests(unittest.TestCase):
             self.assertEqual(200,response.status_code,response.text)
             self.assertEqual([1,3,5,10],[row['years'] for row in response.json()['rows']])
             self.assertEqual(400,client.post('/api/investments/outlook',json={**form,'outlook_years':[99]}).status_code)
+            response=client.get('/api/investments/outlook?years=5')
+            self.assertEqual(200,response.status_code,response.text)
+            self.assertEqual([5],response.json()['years'])
+            self.assertEqual(400,client.get('/api/investments/outlook?years=0').status_code)
             self.assertEqual(400,client.get('/api/future?salary_raise=150').status_code)
         with patch.object(index.auth,'session_user',return_value=None):
             self.assertEqual(401,client.get('/api/future').status_code)
             self.assertEqual(401,client.post('/api/investments/outlook',json={}).status_code)
+            self.assertEqual(401,client.get('/api/investments/outlook').status_code)

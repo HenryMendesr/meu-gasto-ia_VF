@@ -57,7 +57,7 @@ def investments(html):
                               '<details class="calm-disclosure portfolio-charts" open><summary>Gráficos da carteira</summary>', 1)
         block = reorder(block, ['<div class="investment-toolbar', '<section class="investment-summary"',
                                 '<div id="investmentCalculationNotice"', '<details class="calm-disclosure portfolio-charts"',
-                                '<section class="table-card investment-table"', '<section class="investment-cash"'])
+                                '<section class="table-card investment-table"', '<section id="fixedForecast"', '<section class="investment-cash"'])
         closing = block.rindex('</section>')
         extras = disclosure('Movimentações do dia', daily) + disclosure('Meu perfil de investidor', profile)
         return block[:closing] + extras + block[closing:]

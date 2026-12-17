@@ -240,3 +240,10 @@ No formulário de renda fixa (Investir), assim que valor, data e taxa estão pre
 - Cada linha traz bruto, IR e IOF no resgate, líquido e ganho líquido. LCI, LCA e incentivadas (pelo nome) são isentas.
 - Com vencimento, o valor para de render nele e a linha "No vencimento" aparece. Saldo manual não é projetado.
 - A taxa atual é mantida até o fim do prazo; o texto avisa que é estimativa.
+
+### Quanto vai render (carteira de renda fixa)
+Seção em Investir, abaixo da lista de investimentos ativos (`GET /api/investments/outlook`, `future.portfolio_outlook`). Para cada renda fixa já cadastrada mostra o valor de hoje, o bruto no prazo escolhido (1 a 30 anos, salvo no navegador), o IR e IOF do resgate, o líquido e o ganho líquido, com total da carteira. Cada linha da lista também ganha "Em N anos: R$ X líquidos".
+
+- Respeita resgates parciais já feitos, o vencimento e a isenção de LCI, LCA e incentivadas.
+- CDB em CDI sem CDI salvo usa o CDI de hoje do Banco Central só na projeção, sem alterar o cadastro.
+- Saldo manual e itens sem taxa de referência ficam fora e são listados com o motivo.

@@ -43,6 +43,20 @@
 .outlook-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* Projeção das rendas fixas cadastradas */
+.fixed-forecast{display:grid;gap:12px;margin-top:16px}
+.forecast-table tbody th{font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink);text-align:left}
+.forecast-table tbody th small{font-size:11px;color:var(--muted);text-transform:none}
+.fixed-forecast[hidden]{display:none}
+.fixed-forecast[aria-busy="true"] .outlook-table-wrap{opacity:.5}
+.forecast-years{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.forecast-years select{min-width:110px}
+.forecast-table{min-width:620px}
+.forecast-table tbody th small{display:block;margin-top:2px}
+.forecast-table tfoot th,.forecast-table tfoot td{border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
+.forecast-table tfoot th{text-align:left;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.forecast-line{color:var(--green)}
+
 /* Asset focus: one price, one chart, then the owner's position. */
 .investment-detail-row .asset-detail{padding:20px;background:var(--surface);min-width:0;white-space:normal}
 .ad-card{--ad-accent:var(--green);box-sizing:border-box;min-width:0;width:100%;padding:25px 28px 20px;border:1px solid var(--surface-3);border-radius:18px;background:linear-gradient(145deg,var(--surface-2),var(--surface) 65%);color:var(--ink);white-space:normal;font-size:13px;box-shadow:0 12px 32px color-mix(in srgb,var(--bg) 8%,transparent)}
@@ -1212,13 +1226,19 @@ body .foot{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);
       <section class="investment-visual investment-profit-visual"><span class="eyebrow">Histórico</span><h3 id="portfolioHistoryTitle">Ganhos e perdas acumulados</h3><p class="quote-meta">Somente o resultado em reais, sem o capital aplicado. Inclui vendas e proventos registrados. Histórico salvo nas atualizações da carteira.</p><svg id="investmentHistory" class="history-chart" viewBox="0 0 520 190" role="img" aria-label="Ganhos e perdas acumulados da carteira"></svg></section>
       <section class="investment-visual"><span class="eyebrow">Composição</span><h3>Distribuição por categoria</h3><div id="investmentAllocation"></div></section>
     </section>
-</details><section class="table-card investment-table"><div class="table-head"><div><span class="eyebrow">Sua carteira</span><h3>Investimentos ativos</h3></div><select id="investmentClassFilter" class="field"><option value="">Todos</option><option value="fixed">Renda fixa</option><option value="variable">Renda variável</option></select></div><div class="scroll"><table><thead><tr><th aria-label="Detalhes"></th><th>Investimento</th><th>Classe</th><th>Aplicado</th><th>Valor atual</th><th>Variação do pregão</th><th>Resultado acumulado</th><th>Rentabilidade acumulada</th><th>Ações</th></tr></thead><tbody id="investmentRows"></tbody></table><div id="investmentEmpty" class="investment-empty" hidden>Nenhum investimento ativo neste filtro. Posições encerradas ficam no histórico abaixo.</div></div></section><section class="investment-cash" aria-label="Dinheiro disponível para investir">
+</details><section class="table-card investment-table"><div class="table-head"><div><span class="eyebrow">Sua carteira</span><h3>Investimentos ativos</h3></div><select id="investmentClassFilter" class="field"><option value="">Todos</option><option value="fixed">Renda fixa</option><option value="variable">Renda variável</option></select></div><div class="scroll"><table><thead><tr><th aria-label="Detalhes"></th><th>Investimento</th><th>Classe</th><th>Aplicado</th><th>Valor atual</th><th>Variação do pregão</th><th>Resultado acumulado</th><th>Rentabilidade acumulada</th><th>Ações</th></tr></thead><tbody id="investmentRows"></tbody></table><div id="investmentEmpty" class="investment-empty" hidden>Nenhum investimento ativo neste filtro. Posições encerradas ficam no histórico abaixo.</div></div></section><section id="fixedForecast" class="card fixed-forecast" aria-label="Quanto sua renda fixa vai render" hidden>
+      <div class="section-title"><div><span class="eyebrow">Renda fixa</span><h3>Quanto vai render</h3></div><label class="forecast-years">Daqui a<select id="forecastYears" aria-label="Prazo da projeção"><option value="1">1 ano</option><option value="2">2 anos</option><option value="3">3 anos</option><option value="5" selected>5 anos</option><option value="10">10 anos</option><option value="15">15 anos</option><option value="20">20 anos</option><option value="30">30 anos</option></select></label></div>
+      <p id="forecastSummary" class="outlook-summary" aria-live="polite"></p>
+      <div class="outlook-table-wrap"><table class="outlook-table forecast-table"><caption class="sr-only">Projeção de cada renda fixa no prazo escolhido</caption><thead><tr><th scope="col">Investimento</th><th scope="col">Hoje</th><th scope="col">Bruto no prazo</th><th scope="col">IR e IOF</th><th scope="col">Líquido</th><th scope="col">Ganho líquido</th></tr></thead><tbody id="forecastRows"></tbody><tfoot id="forecastTotal"></tfoot></table></div>
+      <p id="forecastNotes" class="outlook-notes"></p>
+    </section><section class="investment-cash" aria-label="Dinheiro disponível para investir">
       <div class="cash-heading"><span class="cash-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8V5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h14V8H6a2 2 0 0 1 0-4"/><path d="M20 12h-5v5h5"/></svg></span><div><span class="eyebrow">Caixa</span><h3>Disponível para investir</h3><p>Seu dinheiro reservado para os próximos investimentos.</p></div></div>
       <div class="cash-amount"><strong id="portfolioCash" aria-live="polite">R$ 0,00</strong><small>Investimentos + caixa: <span id="portfolioWithCash">R$ 0,00</span></small></div>
       <button id="reconcileCash" class="secondary" type="button">Conferir saldo</button><button id="editInvestmentCash" class="secondary" type="button">Ajustar caixa</button>
     </section>
 
     <p id="educationBannerText" hidden></p>
+
 
 
 
@@ -1746,6 +1766,59 @@ function renderInvestments(){renderDailySummary();const summary=portfolio.summar
  renderInvestmentAllocation();
  const history=(portfolio.history||[]).map(p=>({...p,current_value:p.profit_loss??p.current_value-p.amount_applied})),svg=document.querySelector('#investmentHistory');if(!history.length){svg.innerHTML='<text x="260" y="95" text-anchor="middle" fill="#687281" font-size="13">Sem histórico para este período.</text>'}else{const values=history.map(x=>x.current_value),min=Math.min(0,...values),max=Math.max(0,...values),spread=max-min||1,points=history.map((x,i)=>`${20+i*480/Math.max(1,history.length-1)},${165-(x.current_value-min)*135/spread}`);svg.innerHTML=`<line class="axis" x1="20" y1="165" x2="500" y2="165"/>${history.length>1?`<path class="area" d="M${points[0]} L${points.join(' L')} L500,165 L20,165 Z"/>`:'<text x="260" y="100" text-anchor="middle" fill="#687281" font-size="12">Primeiro registro. O histórico cresce a cada atualização.</text>'}<polyline class="line" points="${points.join(' ')}"/>${points.map(p=>`<circle class="dot" cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="4"><title>${date(history[points.indexOf(p)].date)}: ${brl(history[points.indexOf(p)].current_value)}</title></circle>`).join('')}<text x="20" y="14" fill="#687281" font-size="11">${brl(values.at(-1))}</text><text x="20" y="183" fill="#687281" font-size="10">${date(history[0].date)}</text><text x="500" y="183" text-anchor="end" fill="#687281" font-size="10">${date(history.at(-1).date)}</text>`}
  const filter=document.querySelector('#investmentClassFilter').value;const items=(portfolio.investments||[]).filter(item=>investmentIsActive(item)&&(!filter||(filter==='fixed'?!variableTypes.has(item.type):variableTypes.has(item.type))));document.querySelector('#investmentRows').innerHTML=items.map(item=>{const variable=variableTypes.has(item.type),daily=variable?(item.daily_change_percent!=null?percent(item.daily_change_percent)+`<small>${item.unit_daily_change!=null?brl(item.unit_daily_change)+'/un. · ':''}${item.quote_date?'Pregão '+date(item.quote_date):'Variação informada'}</small>`:'—'):(item.monthly_estimated_gain!=null?brl(item.monthly_estimated_gain)+'<small>Estimado / mês</small>':'—'),meta=variable?(item.quote_pending?(item.auto_tracking===false?'Sem cotação; atualização manual':'Consulta automática pendente'):item.quote_source||'Manual'):(item.institution||'');return `<tr class="investment-summary-row"><td><button class="expand-investment" data-expand-investment="${item.id}" aria-label="Abrir gráfico de ${iEsc(investmentLabel(item))}" aria-expanded="false">⌄</button></td><td><span class="investment-name"><strong>${iEsc(investmentLabel(item))}</strong><small>${iEsc(meta)}</small>${variable?`<small>Fonte escolhida: ${iEsc({auto:'Automático',brapi:'Brapi',yahoo:'Yahoo Finance',alpha_vantage:'Alpha Vantage'}[item.quote_provider||'auto'])}</small>`:''}${/^[A-Z]{4}\d{1,2}F$/.test(item.symbol||'')?`<small>Cotação de referência: ${iEsc(item.symbol.slice(0,-1))} · lote padrão; pode diferir do fracionário</small>`:''}<button class="text-button tracking-toggle" type="button" data-tracking="${item.id}" aria-pressed="${item.auto_tracking!==false}">Automático: ${item.auto_tracking===false?'desligado':'ligado'}</button>${variable?`<small>${item.quote_pending?'Cotação pendente':item.current_price!=null?'Cotação: '+brl(item.current_price)+'/un.':''}${item.quote_date?' · '+date(item.quote_date):''}</small>${item.quote_error?`<small class="negative">${iEsc(item.quote_error)}</small>`:''}`:''}${variable?`<small>${Number(item.remaining_quantity??item.quantity).toLocaleString('pt-BR')} unidade(s) em carteira${item.remaining_quantity===0?' · Posição encerrada':''}</small><small>Vendas: ${brl(item.realized_profit_loss||0)} · Proventos: ${brl(item.income_received||0)}</small>`:''}${variable?'':`<small class="investment-rate-meta">${fixedRateDescription(item)}</small>`}</span></td><td><span class="pill">${variable?'Renda variável':'Renda fixa'}</span>${variable?`<div class="quote-meta">${iEsc(item.type)}</div>`:''}</td><td data-label="Aplicado" class="money">${brl(item.amount_applied)}</td><td data-label="Valor atual" class="money">${item.quote_pending?'Aguardando cotação':brl(item.current_value)}</td><td data-label="Rendimento" class="${(item.daily_change_percent||0)>=0?'positive':'negative'}">${daily}</td><td data-label="Resultado" class="money ${(item.total_profit_loss??item.profit_loss??0)>=0?'positive':'negative'}">${item.quote_pending?'—':brl(item.total_profit_loss??item.profit_loss)}</td><td data-label="Rentabilidade" class="${(item.total_return_percent??item.return_percent??0)>=0?'positive':'negative'}">${item.quote_pending?'—':percent(item.total_return_percent??item.return_percent)}</td><td><div class="row-actions">${variable?`<details class="investment-menu"><summary class="secondary">Movimentar <span aria-hidden="true">⌄</span></summary><div class="investment-menu-options"><button type="button" data-add-buy="${item.id}">Novo aporte</button>${item.remaining_quantity>0?`<button type="button" data-sell-investment="${item.id}">Registrar venda</button>`:''}<button type="button" data-add-income="${item.id}">Receber provento</button></div></details>`:`<button type="button" class="secondary" data-redeem-fixed="${item.id}">Registrar resgate</button>`}<button class="secondary" data-edit-investment="${item.id}">Editar</button><button class="danger" data-delete-investment="${item.id}">Excluir</button></div></td></tr><tr class="investment-detail-row" data-investment-detail="${item.id}" hidden><td colspan="9"><div class="asset-detail"><div class="asset-loading">Carregando histórico…</div></div></td></tr>`}).join('');document.querySelector('#investmentEmpty').hidden=!!items.length;renderInvestmentActivity();document.dispatchEvent(new Event('finance-updated'))}
+// Projeção das rendas fixas já cadastradas (GET /api/investments/outlook): o servidor calcula.
+const forecastState={years:5,seq:0,signature:'',data:null,timer:0,controller:null};
+try{const saved=Number(localStorage.getItem('investir.prazo'));if([1,2,3,5,10,15,20,30].includes(saved))forecastState.years=saved}catch(error){}
+document.querySelector('#forecastYears').value=String(forecastState.years);
+const forecastLabel=years=>`${years} ${years===1?'ano':'anos'}`;
+function forecastSignature(){return (portfolio.investments||[]).filter(item=>!variableTypes.has(item.type)).map(item=>[item.id,item.current_value,item.cdi_rate,item.ipca_rate,item.contracted_rate,item.maturity_date,item.valuation_mode,(item.redemptions||[]).length].join(':')).join('|')+'|'+forecastState.years}
+function scheduleForecast(force=false){
+ clearTimeout(forecastState.timer);
+ const box=document.querySelector('#fixedForecast');
+ if(!canWrite)return;
+ const fixed=(portfolio.investments||[]).some(item=>!variableTypes.has(item.type)&&investmentIsActive(item));
+ if(!fixed){box.hidden=true;forecastState.signature='';return}
+ const signature=forecastSignature();
+ if(!force&&signature===forecastState.signature)return;
+ forecastState.timer=setTimeout(()=>loadForecast(signature),300);
+}
+async function loadForecast(signature){
+ const box=document.querySelector('#fixedForecast'),summary=document.querySelector('#forecastSummary');
+ const seq=++forecastState.seq;forecastState.controller?.abort();const controller=forecastState.controller=new AbortController();
+ box.hidden=false;box.setAttribute('aria-busy','true');
+ try{
+  const response=await fetch('/api/investments/outlook?years='+forecastState.years,{cache:'no-store',signal:controller.signal});
+  if(response.status===401){location.href='/login';return}
+  const result=await response.json().catch(()=>({}));
+  if(seq!==forecastState.seq)return;
+  if(!response.ok||!result.ok)throw Error(result.error||'Não foi possível projetar.');
+  forecastState.data=result;forecastState.signature=signature;
+  renderForecast();
+ }catch(error){
+  if(error.name==='AbortError'||seq!==forecastState.seq)return;
+  summary.textContent=error.message;document.querySelector('#forecastRows').innerHTML='';document.querySelector('#forecastTotal').innerHTML='';
+ }finally{if(seq===forecastState.seq)box.removeAttribute('aria-busy')}
+}
+function renderForecast(){
+ const data=forecastState.data,box=document.querySelector('#fixedForecast');if(!data)return;
+ const years=data.years[0],label=forecastLabel(years),total=data.totals[0];
+ box.hidden=!data.items.length&&!data.skipped.length;
+ const gain=value=>`<td class="${value>=0?'positive':'negative'}">${value>=0?'+ ':''}${brl(value)}</td>`;
+ document.querySelector('#forecastSummary').textContent=data.items.length?`Mantendo tudo, em ${label} sua renda fixa passa de ${brl(data.principal)} aplicados para ${brl(total.net)} líquidos, um ganho de ${brl(total.gain_net)} depois de ${brl(total.tax)} de IR e IOF.`:'Nenhuma renda fixa com taxa de referência para projetar.';
+ document.querySelector('#forecastRows').innerHTML=data.items.map(item=>{const row=item.rows[0];return `<tr><th scope="row">${iEsc(item.name)}<small>${iEsc(item.rate)}${row.matured?' · vence antes do prazo':''}</small></th><td>${brl(item.today?item.today.gross:item.principal)}</td><td>${brl(row.gross)}</td><td>${row.tax?'− '+brl(row.tax):item.exempt?'isento':'—'}</td><td><b>${brl(row.net)}</b></td>${gain(row.gain_net)}</tr>`}).join('');
+ document.querySelector('#forecastTotal').innerHTML=data.items.length>1?`<tr><th scope="row">Total</th><td>${brl(data.items.reduce((sum,item)=>sum+(item.today?item.today.gross:item.principal),0))}</td><td>${brl(total.gross)}</td><td>${total.tax?'− '+brl(total.tax):'—'}</td><td><b>${brl(total.net)}</b></td>${gain(total.gain_net)}</tr>`:'';
+ const skipped=data.skipped.map(item=>`${item.name}: ${item.reason}`);
+ document.querySelector('#forecastNotes').textContent=['Líquido de IR regressivo e IOF, como se resgatasse na data; LCI, LCA e incentivadas são isentas.',...data.notes,skipped.length?'Fora da projeção — '+skipped.join(' '):''].filter(Boolean).join(' ');
+ decorateForecastRows();
+}
+function decorateForecastRows(){
+ const data=forecastState.data;document.querySelectorAll('.forecast-line').forEach(node=>node.remove());
+ if(!data)return;
+ const years=data.years[0];
+ data.items.forEach(item=>{const name=document.querySelector(`[data-expand-investment="${item.id}"]`)?.closest('tr')?.querySelector('.investment-name');if(!name)return;const row=item.rows[0],line=document.createElement('small');line.className='forecast-line';line.textContent=`Em ${forecastLabel(years)}: ${brl(row.net)} líquidos (${row.gain_net>=0?'+ ':''}${brl(row.gain_net)})`;(name.querySelector('.investment-rate-meta')||name).after(line)});
+}
+document.querySelector('#forecastYears').addEventListener('change',event=>{forecastState.years=Number(event.target.value);try{localStorage.setItem('investir.prazo',String(forecastState.years))}catch(error){}scheduleForecast(true)});
+{const baseRender=renderInvestments;renderInvestments=function(...args){const result=baseRender.apply(this,args);decorateForecastRows();scheduleForecast();return result}}
 const historyCache=new Map(),chartModes=new Map();
 async function displayPortfolioUpdate(result){const menuId=document.querySelector('.investment-menu[open] [data-add-buy]')?.dataset.addBuy,opened=document.querySelector('[data-expand-investment][aria-expanded="true"]')?.dataset.expandInvestment,period=opened?document.querySelector(`[data-investment-detail="${opened}"] .history-period`)?.value||'3m':'3m';portfolio=result;historyCache.clear();renderInvestments();if(menuId){document.querySelector(`[data-add-buy="${menuId}"]`)?.closest('details').setAttribute('open','')}if(opened){const detail=document.querySelector(`[data-investment-detail="${opened}"]`),button=document.querySelector(`[data-expand-investment="${opened}"]`);if(detail&&button){detail.hidden=false;button.setAttribute('aria-expanded','true');await loadAssetHistory(opened,period)}}}
 async function loadInvestments(){if(!canWrite)return;const response=await fetch('/api/investments',{cache:'no-store'}),result=await response.json();if(response.ok)await displayPortfolioUpdate(result)}

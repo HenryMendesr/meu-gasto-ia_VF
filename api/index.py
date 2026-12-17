@@ -454,6 +454,13 @@ async def debt_payment(item_id:int,request:Request):
     except KeyError as exc:return json_error(404,str(exc).strip("'"))
     except (ValueError,TypeError) as exc:return json_error(400,str(exc))
 
+@fastapi_app.get('/api/investments/outlook')
+def portfolio_outlook(request:Request,years:str=''):
+    uid=protected(request)
+    if isinstance(uid,JSONResponse):return uid
+    try:return {'ok':True,**future.portfolio_outlook(uid,[int(part) for part in years.split(',') if part.strip()] or None)}
+    except (ValueError,TypeError) as exc:return json_error(400,str(exc))
+
 @fastapi_app.post('/api/investments/outlook')
 async def investment_outlook(request:Request):
     uid=protected(request)
