@@ -1,0 +1,286 @@
+import math
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+from src import cards, finance_rules, fixed_expenses, future, investments, recurring, storage
+
+TODAY = date(2026, 12, 17)
+WINDOW = [future.shift('2026-12', step) for step in range(-12, 0)]   # 2025-12 .. 2026-11
+HORIZON = [future.shift('2026-12', step) for step in range(1, 13)]   # 2027-01 .. 2027-12
+
+
+def annual_cdi(percent_of_cdi, cdi):
+    daily = (1 + cdi / 100) ** (1 / 252) - 1
+    return (1 + daily * percent_of_cdi / 100) ** 252 - 1
+
+
+class FutureTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.patches = [patch.object(storage, 'DATABASE', root / 'test.db'), patch.object(storage, 'BACKUPS', root / 'backups'),
+                        patch.object(investments, 'investment_today', return_value=TODAY)]
+        for mock in self.patches:
+            mock.start()
+        storage.initialize()
+        investments.set_cash_balance({'amount': 90000})
+
+    def tearDown(self):
+        for mock in reversed(self.patches):
+            mock.stop()
+        self.temp.cleanup()
+
+    # ---- dados de apoio
+    def spend(self, month, amount, where='Mercado', payment='Pix', day=10, **extra):
+        return storage.add_expense({'date': f'{month}-{day:02d}', 'amount': amount, 'where': where, 'category': 'Mercado',
+                                    'payment': payment, 'description': '', **extra})
+
+    def steady_year(self, amount=1000, income=5000, months=WINDOW):
+        """Cada mês: dois lançamentos que somam ``amount`` e uma renda confirmada."""
+        for month in months:
+            self.spend(month, amount * 0.6, where='Supermercado')
+            self.spend(month, amount * 0.4, where='Padaria', day=20)
+            if income:
+                storage.set_income({'month': month, 'cash': income, 'voucher': 0, 'payday': 5, 'source': 'Empresa', 'confirmed': True})
+
+    def fixed_income(self, **changes):
+        item = {'type': 'Renda fixa', 'name': 'CDB Banco X', 'institution': 'Banco X', 'amount_invested': 10000,
+                'application_date': '2026-06-17', 'profitability_type': 'CDI', 'contracted_rate': 110, 'cdi_rate': 12,
+                'rate_period': 'year', 'valuation_mode': 'automatic'}
+        return investments.create_investment({**item, **changes})
+
+    def daily(self, result):
+        return [month['expenses']['daily'] for month in result['months']]
+
+    # ---- média e mês a mês
+    def test_last_year_average_is_pasted_on_the_next_twelve_months(self):
+        self.steady_year()
+        result = future.project()
+        self.assertEqual(HORIZON, [month['month'] for month in result['months']])
+        for month in result['months']:
+            self.assertEqual(1000, month['expenses']['daily'])
+            self.assertEqual(5000, month['income'])
+            self.assertEqual(4000, month['balance'])
+            self.assertEqual('average', month['income_source'])
+        self.assertEqual(60000, result['totals']['income'])
+        self.assertEqual(12000, result['totals']['expenses']['total'])
+        self.assertEqual(48000, result['totals']['balance'])
+        self.assertEqual(4000, result['monthly_average']['balance'])
+        self.assertEqual(12000, result['last_year']['expenses'])
+        self.assertEqual(12, result['basis']['months_with_expenses'])
+        self.assertEqual([], [w for w in result['warnings'] if w['code'] in {'short_history', 'very_short_history', 'no_history'}])
+
+    def test_current_month_is_still_open_and_stays_out_of_the_average(self):
+        self.steady_year()
+        self.spend('2026-12', 9999, where='Compra grande', day=3)
+        self.assertEqual([1000] * 12, self.daily(future.project()))
+
+    def test_month_by_month_copies_the_same_month_and_falls_back_to_the_average(self):
+        self.steady_year()
+        self.spend('2026-07', 2000, where='Viagem', day=15)
+        by_month = future.project(mode='same_month')
+        values = dict(zip(HORIZON, self.daily(by_month)))
+        self.assertEqual(3000, values['2027-07'])
+        self.assertEqual(1000, values['2027-06'])
+        # dezembro de 2027 teria como base o mês atual, que está aberto
+        self.assertEqual(round((11 * 1000 + 3000) / 12, 2), values['2027-12'])
+        self.assertIn('same_month_fallback', [w['code'] for w in by_month['warnings']])
+        averaged = self.daily(future.project())
+        self.assertEqual([round((11 * 1000 + 3000) / 12, 2)] * 12, averaged)
+
+    def test_short_history_averages_only_months_with_entries(self):
+        self.steady_year(months=WINDOW[-4:])
+        result = future.project()
+        self.assertEqual([1000] * 12, self.daily(result))
+        self.assertEqual(4, result['basis']['months_with_expenses'])
+        self.assertIn('short_history', [w['code'] for w in result['warnings']])
+
+    def test_voucher_stays_out_of_the_cash_projection(self):
+        self.steady_year()
+        for month in WINDOW:
+            self.spend(month, 500, where='Restaurante', payment='Voucher', day=12)
+        self.assertEqual([1000] * 12, self.daily(future.project()))
+
+    # ---- contas fixas, dívidas, parcelas
+    def test_fixed_expense_counts_once_even_if_it_was_typed_by_hand_before(self):
+        self.steady_year()
+        for month in WINDOW[:6]:
+            self.spend(month, 1500, where='Aluguel', day=5)
+        fixed_expenses.save({'from_month': '2026-06', 'name': 'Aluguel', 'amount': 1500, 'day': 5, 'category': 'Contas', 'payment': 'Pix'})
+        result = future.project()
+        for month in result['months']:
+            self.assertEqual(1500, month['expenses']['fixed'])
+            self.assertEqual(1000, month['expenses']['daily'])
+            self.assertEqual(2500, month['expenses']['total'])
+        self.assertIn('fixed_duplicates', [w['code'] for w in result['warnings']])
+
+    def test_loan_installments_follow_the_calendar_and_end(self):
+        self.steady_year()
+        storage.add_expense({'date': '2026-10-01', 'amount': 1000, 'where': 'Banco', 'category': 'Contas', 'payment': 'Pix',
+                             'description': '', 'financing_kind': 'loan', 'debt_type': 'Pessoal', 'debt_entry': True,
+                             'installment': True, 'installment_count': 12, 'interest_rate': 2.5, 'first_charge_date': '2026-11-01'})
+        result = future.project()
+        debts = [month['expenses']['debts'] for month in result['months']]
+        self.assertTrue(all(value > 0 for value in debts[:10]), debts)   # jan a out/2027
+        self.assertEqual([0, 0], debts[10:])
+        self.assertLess(max(debts[:10]) - min(debts[:10]), 0.1)          # parcelas iguais, salvo centavos da última
+        self.assertEqual([1000] * 12, self.daily(result))                # parcelas não entram na média
+
+    def test_card_installments_use_the_larger_of_known_and_average(self):
+        self.steady_year()
+        card = recurring.save_card({'name': 'Cartão A', 'due_day': 10, 'closing_day': 3})
+        cards.purchase({'date': '2026-03-05', 'amount': 600, 'where': 'Loja', 'category': 'Compras', 'installments': 1,
+                        'card_id': card['id'], 'first_invoice_month': '2026-04'})
+        cards.purchase({'date': '2026-11-20', 'amount': 1200, 'where': 'TV', 'category': 'Compras', 'installments': 6,
+                        'card_id': card['id'], 'first_invoice_month': '2026-12'})
+        result = future.project()
+        installments = dict(zip(HORIZON, [month['expenses']['installments'] for month in result['months']]))
+        # TV: parcelas de 200 de dez/2026 a mai/2027. Média do ano: 600 em abr/2026 -> 50 por mês.
+        for month in HORIZON[:5]:
+            self.assertEqual(200, installments[month], month)
+        for month in HORIZON[5:]:
+            self.assertEqual(50, installments[month], month)
+        self.assertEqual([1000] * 12, self.daily(result))
+
+    def test_scheduled_pix_in_the_future_counts_when_larger_than_the_average(self):
+        self.steady_year()
+        self.spend('2027-03', 3000, where='IPVA', day=15, scheduled=True, scheduled_date='2027-03-15')
+        values = dict(zip(HORIZON, self.daily(future.project())))
+        self.assertEqual(3000, values['2027-03'])
+        self.assertEqual(1000, values['2027-04'])
+
+    def test_projection_matches_the_home_screen_definition_of_monthly_spending(self):
+        rows = [
+            {'id': 1, 'date': '2026-11-05', 'amount': 100.10, 'payment': 'Pix', 'finance': {}},
+            {'id': 2, 'date': '2026-11-06', 'amount': 50, 'payment': 'Voucher', 'finance': {}},
+            {'id': 3, 'date': '2026-11-20', 'amount': 300.55, 'payment': 'Pix', 'finance': {'financing_kind': 'loan', 'paid': True, 'paid_date': '2026-12-02'}},
+            {'id': 4, 'date': '2026-12-10', 'amount': 80, 'payment': 'Pix', 'finance': {'fixed_expense_id': 'x', 'paid': True, 'paid_date': '2026-11-28'}},
+            {'id': 'card:z:1', 'date': '2026-11-10', 'amount': 33.33, 'payment': 'Crédito', 'finance': {'card_purchase_id': 'z'}},
+        ]
+        for month in ('2026-11', '2026-12'):
+            self.assertAlmostEqual(finance_rules.projected_expenses(rows, month), future.month_spending(rows, month), places=2)
+
+    # ---- renda
+    def test_scheduled_salary_beats_the_average(self):
+        self.steady_year(income=4000)
+        recurring.save_plan({'enabled': True, 'start_month': '2026-12', 'source': 'Empresa',
+                             'payments': [{'day': 5, 'amount': 3000}, {'day': 20, 'amount': 2000}]})
+        result = future.project()
+        for month in result['months']:
+            self.assertEqual(5000, month['income'])
+            self.assertEqual('scheduled', month['income_source'])
+
+    def test_income_average_ignores_months_without_income(self):
+        for month in WINDOW:
+            self.spend(month, 100, where='Mercado A')
+        for month in WINDOW[:3]:
+            storage.set_income({'month': month, 'cash': 6000, 'voucher': 0, 'payday': 5, 'source': 'Empresa', 'confirmed': True})
+        result = future.project()
+        self.assertEqual(6000, result['months'][0]['income'])
+        self.assertIn('partial_income', [w['code'] for w in result['warnings']])
+
+    def test_salary_raise_starts_in_the_chosen_month_and_inflation_compounds(self):
+        self.steady_year()
+        result = future.project(salary_raise=10, raise_from='2027-07', inflation=12)
+        incomes = [month['income'] for month in result['months']]
+        self.assertEqual([5000] * 6 + [5500] * 6, incomes)
+        daily = self.daily(result)
+        self.assertAlmostEqual(1000 * 1.12 ** (1 / 12), daily[0], places=2)
+        self.assertAlmostEqual(1000 * 1.12 ** (6 / 12), daily[5], places=2)
+        self.assertAlmostEqual(1120, daily[11], places=2)
+
+    def test_invalid_settings_are_rejected(self):
+        self.steady_year()
+        for kwargs in ({'mode': 'x'}, {'salary_raise': -1}, {'salary_raise': 101}, {'inflation': 'abc'},
+                       {'inflation': float('nan')}, {'raise_from': '2026-12'}, {'raise_from': '2028-01'}):
+            with self.assertRaises(ValueError, msg=str(kwargs)):
+                future.project(**kwargs)
+
+    # ---- renda fixa
+    def test_cdi_yield_uses_the_saved_rate_and_matches_an_independent_calculation(self):
+        self.steady_year()
+        self.fixed_income()
+        result = future.project()
+        annual = annual_cdi(110, 12)
+        now = 10000 * (1 + annual) ** ((TODAY - date(2026, 6, 17)).days / 365)
+        end = 10000 * (1 + annual) ** ((date(2027, 12, 31) - date(2026, 6, 17)).days / 365)
+        item = result['investments'][0]
+        self.assertAlmostEqual(now, item['value_now'], places=1)
+        self.assertAlmostEqual(end, item['value_end'], places=1)
+        self.assertAlmostEqual(end - now, result['totals']['yield_gross'], delta=0.1)
+        # IR regressivo: hoje 183 dias (20%), no fim 562 dias (17,5%)
+        tax_end, tax_now = (end - 10000) * .175, (now - 10000) * .20
+        self.assertAlmostEqual(end - now - (tax_end - tax_now), item['yield_net'], delta=0.1)
+        self.assertLessEqual(item['yield_net'], item['yield_gross'])
+        self.assertEqual('110% do CDI', item['rate'])
+        self.assertAlmostEqual(now + 80000, result['totals']['wealth_start'], delta=0.1)   # caixa 90.000 - 10.000 aplicados
+        self.assertEqual(result['totals']['wealth_start'] + result['totals']['balance'] + result['totals']['yield_gross'],
+                         result['totals']['wealth_end'])
+        self.assertIn('cdi_constant', [w['code'] for w in result['warnings']])
+        self.assertEqual(12, len([m for m in result['months'] if m['yield'] > 0]))
+
+    def test_lci_by_name_is_tax_exempt(self):
+        self.steady_year()
+        self.fixed_income(name='LCI Banco Y', institution='Banco Y')
+        item = future.project()['investments'][0]
+        self.assertEqual(item['yield_gross'], item['yield_net'])
+        self.assertIn('isento', item['tax_note'])
+
+    def test_yield_stops_at_maturity(self):
+        self.steady_year()
+        self.fixed_income(name='CDB Prefixado', profitability_type='Prefixado', contracted_rate=12, cdi_rate=None,
+                          application_date='2026-01-01', maturity_date='2027-03-31')
+        result = future.project()
+        item = result['investments'][0]
+        self.assertTrue(item['matures_in_horizon'])
+        self.assertFalse(item['matured'])
+        gains = [month['yield'] for month in result['months']]
+        self.assertTrue(all(value > 0 for value in gains[:3]), gains)
+        self.assertEqual([0] * 9, gains[3:])
+        expected = 10000 * 1.12 ** ((date(2027, 3, 31) - date(2026, 1, 1)).days / 365)
+        self.assertAlmostEqual(expected, item['value_end'], delta=0.1)
+
+    def test_investments_without_a_reference_rate_or_with_manual_balance_are_listed_not_projected(self):
+        self.steady_year()
+        self.fixed_income(name='CDB sem CDI', cdi_rate=None)
+        self.fixed_income(name='Cofrinho', profitability_type='Outro', contracted_rate=1, valuation_mode='manual', current_value_manual=10500,
+                          current_value_date='2026-12-01')
+        result = future.project()
+        self.assertEqual([], result['investments'])
+        self.assertEqual({'CDB sem CDI', 'Cofrinho'}, {item['name'] for item in result['skipped_investments']})
+        self.assertEqual(0, result['totals']['yield_gross'])
+        self.assertNotIn('cdi_constant', [w['code'] for w in result['warnings']])
+
+    def test_variable_income_stays_flat(self):
+        self.steady_year()
+        investments.create_investment({'type': 'Ações', 'symbol': 'PETR4', 'quantity': 100, 'average_price': 30,
+                                       'purchase_date': '2026-05-02', 'current_price': 36.4})
+        result = future.project()
+        self.assertEqual(3640, result['totals']['held_variable'])
+        self.assertEqual(90000 - 3000 + 3640, result['totals']['wealth_start'])
+        self.assertIn('variable_flat', [w['code'] for w in result['warnings']])
+
+    # ---- conta nova
+    def test_new_account_shows_only_what_is_registered(self):
+        self.fixed_income()
+        result = future.project()
+        self.assertEqual('ok', result['status'])
+        self.assertIn('no_history', [w['code'] for w in result['warnings']])
+        self.assertIn('no_income', [w['code'] for w in result['warnings']])
+        self.assertEqual(0, result['totals']['income'])
+        self.assertEqual(0, result['totals']['expenses']['total'])
+        self.assertEqual(12, len(result['months']))
+        self.assertGreater(result['totals']['yield_gross'], 0)
+
+    def test_deficit_months_are_reported(self):
+        self.steady_year(amount=1000, income=800)
+        result = future.project()
+        warning = next(w for w in result['warnings'] if w['code'] == 'deficit')
+        self.assertEqual(HORIZON, warning['months'])
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
-from src import auth, investments, runtime_storage as storage, statement_import, planning, trust, account_service, account_security, recurring, cards, bank_accounts, fixed_expenses
+from src import auth, investments, runtime_storage as storage, statement_import, planning, trust, account_service, account_security, recurring, cards, bank_accounts, fixed_expenses, future
 
 ROOT=Path(__file__).resolve().parents[1]
 TEMPLATES=ROOT/'templates'
@@ -208,6 +208,13 @@ def balance_insights(request:Request,month:str):
     if isinstance(uid,JSONResponse):return uid
     try:return {'ok':True,**trust.insights(month,uid)}
     except ValueError as exc:return json_error(400,str(exc))
+
+@fastapi_app.get('/api/future')
+def future_projection(request:Request,mode:str='average',salary_raise:float=0,salary_raise_from:str='',inflation:float=0):
+    uid=protected(request)
+    if isinstance(uid,JSONResponse):return uid
+    try:return {'ok':True,**future.project(uid,mode,salary_raise,inflation,salary_raise_from)}
+    except (ValueError,TypeError) as exc:return json_error(400,str(exc))
 
 @fastapi_app.get('/api/account/status')
 def account_status(request:Request):

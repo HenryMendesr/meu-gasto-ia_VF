@@ -200,7 +200,7 @@ Atualizações de cotação mantêm o ativo aberto e o período escolhido. Se um
 
 ### Navegação
 
-A navegação principal mostra **Início**, **Ganhos e fixos**, **Registrar**, **Planejar**, **Investir**, **Dívidas** e **Cartões**. O Início é um painel somente de leitura, com números e gráficos; os lançamentos ficam em **Registrar**.
+A navegação principal mostra **Início**, **Ganhos e fixos**, **Registrar**, **Planejar**, **Investir**, **Futuro**, **Dívidas** e **Cartões**. O Início é um painel somente de leitura, com números e gráficos; os lançamentos ficam em **Registrar**.
 
 ### Cotações: mercado fracionário e terceira fonte
 
@@ -217,3 +217,15 @@ A integração Alpha Vantage foi verificada com respostas simuladas (sucesso, li
 Em **Novo investimento** ou **Editar → Fonte da cotação**, escolha Automático, Brapi, Yahoo Finance ou Alpha Vantage. A preferência é salva por posição e aparece na carteira. Cadastros anteriores continuam em Automático. Esse modo mantém a ordem de tentativas; uma fonte específica não usa outro provedor se falhar. O app mantém o último preço e informa a falha. Ao alterar a fonte, a próxima consulta automática não fica bloqueada pelo intervalo da fonte anterior. Com o acompanhamento desligado, use **Atualizar taxas e cotações** para consultar.
 
 A escolha vale para o preço atual: histórico continua com Yahoo/Brapi, e a interface informa essa distinção. Brapi e Alpha Vantage são opções para códigos brasileiros; Yahoo/Automático também atendem os demais códigos compatíveis. A seleção não configura chaves nem contrata planos: os requisitos de acesso dos provedores continuam aplicáveis.
+
+### Futuro
+Aba que projeta os próximos 12 meses (`GET /api/future`, cálculo em `src/future.py`).
+
+- **Base:** os 12 últimos meses fechados. O mês em andamento não entra na média.
+- **Gastos do dia a dia:** média mensal do ano, ou, em "Mês a mês", o mesmo mês do ano passado (se faltar, usa a média e avisa). Voucher fica de fora.
+- **Contas fixas e dívidas:** seguem o calendário já cadastrado, não a média. Lançamentos avulsos com o nome de uma conta fixa saem da média para não contar duas vezes.
+- **Parcelas no cartão:** vale o maior entre as parcelas já assumidas e a média do histórico.
+- **Renda:** salário programado, se houver; senão a renda informada do mês; senão a média dos meses com renda.
+- **Ajustes opcionais:** aumento de salário (% e mês de início) e reajuste anual dos gastos. Ficam salvos no navegador.
+- **Renda fixa:** rendimento mês a mês com a taxa de CDI/IPCA salva em cada investimento, parando no vencimento. Mostra bruto e líquido estimado (IR regressivo; LCI, LCA e incentivadas isentas). Saldo manual e itens sem taxa de referência ficam fora e aparecem listados. Renda variável fica no valor atual.
+- **Avisos fixos:** é projeção com base no último ano e o CDI é mantido constante.

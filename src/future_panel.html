@@ -1,0 +1,77 @@
+<header class="ov-head fu-head">
+  <div><span class="ov-kicker">Próximos 12 meses</span><h2>Futuro</h2></div>
+  <span id="fuStatus" class="ov-status">—</span>
+</header>
+<p id="fuBasis" class="fu-basis" aria-live="polite">Calculando a projeção…</p>
+
+<section class="ov-card fu-controls" aria-label="Ajustes da projeção">
+  <div class="fu-field fu-mode">
+    <span class="ov-label" id="fuModeLabel">Como projetar gastos e renda</span>
+    <div class="fu-segment" role="group" aria-labelledby="fuModeLabel">
+      <button type="button" data-fu-mode="average" aria-pressed="true">Média do ano</button>
+      <button type="button" data-fu-mode="same_month" aria-pressed="false">Mês a mês</button>
+    </div>
+    <small id="fuModeHint">Cada mês recebe a média mensal dos últimos 12 meses fechados.</small>
+  </div>
+  <label class="fu-field">
+    <span class="ov-label">Aumento de salário (%)</span>
+    <input id="fuRaise" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="fuRaiseHint">
+    <small id="fuRaiseHint">Opcional. Vale a partir do mês escolhido.</small>
+  </label>
+  <label class="fu-field">
+    <span class="ov-label">Aumento a partir de</span>
+    <select id="fuRaiseFrom" disabled><option value="">—</option></select>
+  </label>
+  <label class="fu-field">
+    <span class="ov-label">Reajuste dos gastos (% ao ano)</span>
+    <input id="fuInflation" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="fuInflationHint">
+    <small id="fuInflationHint">Opcional. Aplica ao dia a dia e às parcelas variáveis.</small>
+  </label>
+  <div class="fu-actions"><button id="fuReset" class="ov-link" type="button">Restaurar padrão</button></div>
+  <p id="fuFormError" class="fu-error" role="alert" hidden></p>
+</section>
+
+<div id="fuWarnings" class="fu-warnings" aria-live="polite"></div>
+
+<section id="fuResults" class="fu-results" aria-live="polite" aria-busy="true">
+  <div class="ov-hero fu-hero">
+    <article class="ov-card ov-balance">
+      <div class="ov-card-top"><span class="ov-label">Sobra projetada no ano</span><span id="fuAvg" class="ov-chip">—</span></div>
+      <strong id="fuBalance" class="ov-big">—</strong>
+      <div id="fuUse" class="ov-stack" role="img" aria-label="Uso da renda projetada"></div>
+      <div id="fuUseLegend" class="ov-stack-legend"></div>
+    </article>
+    <article class="ov-card ov-kpi ov-in"><span class="ov-label">Renda do ano</span><strong id="fuIncome">—</strong><small id="fuIncomeNote">—</small></article>
+    <article class="ov-card ov-kpi ov-out"><span class="ov-label">Gastos do ano</span><strong id="fuExpenses">—</strong><small id="fuExpensesNote">—</small></article>
+    <article class="ov-card ov-kpi ov-wealth"><span class="ov-label">Rendimento da renda fixa</span><strong id="fuYield">—</strong><small id="fuYieldNote">—</small></article>
+  </div>
+
+  <div class="ov-grid ov-grid-2">
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Entra e sai por mês</h3><span class="ov-keys"><i class="k-in"></i>Renda <i class="k-out"></i>Gastos</span></div>
+      <div id="fuBars" class="fu-chart"></div>
+    </article>
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Patrimônio ao longo do ano</h3><span id="fuWealthNote" class="ov-pill">—</span></div>
+      <div id="fuWealth" class="fu-chart"></div>
+    </article>
+  </div>
+
+  <div class="ov-grid ov-grid-2">
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Para onde vai o dinheiro</h3><span id="fuSpendTotal" class="ov-pill">—</span></div>
+      <div id="fuSpend" class="fu-spend"></div>
+    </article>
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Renda fixa</h3><button class="ov-link" type="button" data-open-panel="investmentsPanel">Ver carteira →</button></div>
+      <div id="fuInvest" class="fu-invest"></div>
+    </article>
+  </div>
+
+  <article class="ov-card">
+    <div class="ov-card-head"><h3>Mês a mês</h3><span id="fuTableNote" class="ov-pill">—</span></div>
+    <div class="fu-table-wrap"><table class="fu-table"><caption class="fu-sr">Projeção mensal dos próximos 12 meses</caption><thead><tr><th scope="col">Mês</th><th scope="col">Renda</th><th scope="col">Gastos</th><th scope="col">Sobra</th><th scope="col">Rendimento</th><th scope="col">Patrimônio</th></tr></thead><tbody id="fuRows"></tbody></table></div>
+  </article>
+</section>
+
+<p class="fu-foot">É uma projeção, não uma promessa: usa o que você gastou e recebeu nos últimos 12 meses fechados e o que já está agendado (contas fixas, parcelas e dívidas). O mês em andamento não entra na média.</p>

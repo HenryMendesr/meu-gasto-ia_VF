@@ -227,3 +227,10 @@ class WealthFeaturesTests(unittest.TestCase):
             goal_id=response.json()['goal']['id']
             self.assertEqual(200,client.delete('/api/goals/'+goal_id).status_code)
             self.assertEqual(200,client.get('/api/reports/monthly?month=2026-10').status_code)
+            response=client.get('/api/future?mode=average&salary_raise=5&inflation=3')
+            self.assertEqual(200,response.status_code,response.text)
+            self.assertEqual(12,len(response.json()['months']))
+            self.assertEqual(400,client.get('/api/future?mode=xyz').status_code)
+            self.assertEqual(400,client.get('/api/future?salary_raise=150').status_code)
+        with patch.object(index.auth,'session_user',return_value=None):
+            self.assertEqual(401,client.get('/api/future').status_code)

@@ -843,13 +843,15 @@ body .foot{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);
   body .top-actions .online-chip{display:none}
   body .global-period.in-top{order:5;flex:1 1 100%;margin:0}
   body .global-period.in-top select{width:100%;min-width:0}
-  body .shell>nav.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:100%;max-width:100vw}
+  body .shell>nav.tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;width:100%;max-width:100vw}
   body .shell>nav.tabs :is(.tab,#openCreditCards){min-width:0;flex-direction:column;justify-content:center;gap:3px;overflow:hidden;text-align:center;font-size:9.5px!important;line-height:1.15}
   body .shell>nav.tabs :is(.tab,#openCreditCards)>span:last-child{overflow:hidden;text-overflow:ellipsis;max-width:100%}
   body .top-actions :is(.account-button,.logout button){padding:6px 10px;font-size:12px}
   body .panel :is(.card,.routine-section,.goals-section,.debt-chart,.daily-summary,.budget-allocation,.budget-editor,.credit-card-section,.card-bills,.salary-schedule){padding:16px}
   body .panel :is(.routine-summary,.investment-summary,.debt-totals,.budget-summary,.bill-metrics) strong{font-size:19px;white-space:nowrap;overflow-wrap:normal}
 }
+
+@media (max-width:400px){body .shell>nav.tabs{gap:0}body .shell>nav.tabs :is(.tab,#openCreditCards){padding-inline:2px;font-size:8.6px!important}}
 
 /* Cartões */
 .cards-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
@@ -901,12 +903,78 @@ body .foot{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);
 @media (max-width:900px){.cards-kpis{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.cards-grid{grid-template-columns:1fr}.cards-kpis{gap:10px}.card-chart text{font-size:12px}}
 
+/* Futuro */
+.fu-head{margin-bottom:0}
+.fu-basis{margin:2px 0 14px;color:var(--ink-2);font-size:13px;line-height:1.5}
+.fu-controls{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:14px 18px;align-items:start;margin-bottom:14px}
+.fu-field{display:grid;gap:6px;align-content:start;min-width:0}
+.fu-field small{color:var(--muted);font-size:12px;line-height:1.4}
+.fu-field input,.fu-field select{width:100%;min-width:0}
+.fu-segment{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface-3)}
+.fu-segment button{flex:1;min-width:0;padding:8px 10px;border:0;border-radius:999px;background:none;color:var(--ink-2);font-size:13px;font-weight:650;cursor:pointer}
+.fu-segment button[aria-pressed="true"]{background:color-mix(in srgb,var(--green) 16%,var(--surface-2));color:var(--green);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 40%,transparent)}
+.fu-segment button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.fu-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.fu-error{grid-column:1/-1;margin:0;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--red) 12%,var(--surface));color:var(--red);font-size:13px}
+.fu-warnings{display:grid;gap:8px;margin-bottom:14px}
+.fu-warnings:empty{display:none}
+.fu-note{display:flex;gap:10px;align-items:flex-start;margin:0;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink-2);font-size:13px;line-height:1.45}
+.fu-note::before{content:"i";flex:none;display:grid;place-items:center;width:18px;height:18px;margin-top:1px;border-radius:50%;background:var(--blue);color:var(--surface);font-size:11px;font-weight:800;font-style:italic}
+.fu-note.is-warn{border-color:color-mix(in srgb,var(--amber) 38%,transparent);background:color-mix(in srgb,var(--amber) 9%,var(--surface))}
+.fu-note.is-warn::before{content:"!";background:var(--amber);font-style:normal}
+.fu-note.is-bad{border-color:color-mix(in srgb,var(--red) 38%,transparent);background:color-mix(in srgb,var(--red) 9%,var(--surface))}
+.fu-note.is-bad::before{content:"!";background:var(--red);font-style:normal}
+.fu-results{display:grid;gap:16px}
+.fu-results[aria-busy="true"] .ov-big,.fu-results[aria-busy="true"] .ov-kpi strong{opacity:.45}
+.fu-hero .ov-wealth strong{color:var(--blue)}
+.fu-hero .ov-kpi strong{font-size:clamp(18px,1.9vw,26px);white-space:nowrap}
+.fu-hero .ov-big{white-space:nowrap}
+.fu-hero .ov-big.is-good{color:var(--green)}.fu-hero .ov-big.is-bad{color:var(--red)}
+.fu-chart svg{display:block;width:100%;height:auto}
+.fu-line-area{fill:color-mix(in srgb,var(--green) 14%,transparent);stroke:none}
+.fu-grid{stroke:var(--line);stroke-width:1;stroke-dasharray:3 6}
+.fu-spend{display:grid;gap:14px}
+.fu-spend-row{display:grid;gap:5px}
+.fu-spend-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+.fu-spend-top b{font-weight:700;white-space:nowrap}
+.fu-spend-row small{color:var(--muted);font-size:12px}
+.fu-spend-row .ov-track{margin:2px 0}
+.fu-spend-row .ov-track i{background:var(--c,var(--green))}
+.fu-invest{display:grid;gap:12px}
+.fu-inv{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fu-inv-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.fu-inv-top strong{font-size:14px;overflow-wrap:anywhere}
+.fu-inv-top span{color:var(--muted);font-size:12px}
+.fu-inv dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
+.fu-inv dt{color:var(--muted);font-size:11px}
+.fu-inv dd{margin:2px 0 0;font-size:13px;font-weight:700;white-space:nowrap}
+.fu-inv small{color:var(--muted);font-size:12px;line-height:1.4}
+.fu-inv.is-skipped{border-style:dashed;background:transparent}
+.fu-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--surface-3);color:var(--ink-2);font-size:11px;font-weight:650;vertical-align:1px}
+.fu-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fu-table{width:100%;min-width:560px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.fu-table th{padding:8px 10px;border-bottom:1px solid var(--line-strong);color:var(--muted);font-size:12px;font-weight:600;text-align:right;white-space:nowrap}
+.fu-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.fu-table th:first-child,.fu-table td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+.fu-table tbody tr.is-neg td:nth-child(4){color:var(--red)}
+.fu-table tbody tr:last-child td{border-bottom:0}
+.fu-table tfoot td,.fu-table tr.fu-total td{font-weight:750;border-top:1px solid var(--line-strong)}
+.fu-foot{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.fu-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:1100px){.fu-controls{grid-template-columns:repeat(3,minmax(0,1fr))}.fu-mode{grid-column:1/-1}}
+@media (max-width:820px){.fu-controls{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){
+  .fu-controls{grid-template-columns:1fr;gap:12px}
+  .fu-results .ov-axis{font-size:17px}
+  .fu-hero{grid-template-columns:1fr 1fr}.fu-hero .ov-wealth{grid-column:1/-1}
+}
+
 </style>
   <link rel="stylesheet" href="/app.css?v=30">
 </head>
 <body><a class="skip-link" href="#mainContent">Ir para o conteúdo</a><div class="ambient ambient-one" aria-hidden="true"></div><div class="ambient ambient-two" aria-hidden="true"></div><div id="offlineNotice" class="offline-notice" hidden>Você está sem conexão. Consultas e alterações ficam disponíveis quando o servidor voltar.</div><main id="mainContent" class="shell">
   <header class="top"><div class="brand"><img class="mark" src="/icons/icon-192.png" alt=""><div><span class="brand-kicker">FINANÇAS PESSOAIS</span><h1>Minha Carteira</h1></div></div><div class="top-context"><span id="welcomeMessage">Resumo financeiro</span><strong id="todayLabel"></strong></div><div class="top-actions"><button id="openAccount" class="account-button" type="button">Minha conta</button><span class="online-chip"><i></i> Conectando</span><div id="userBadge" class="user-badge" hidden></div><button id="installApp" class="install-button" type="button" hidden>Instalar app</button><form class="logout" method="post" action="/logout"><button type="submit" aria-label="Sair da conta">Sair <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 5H5v14h4M10 12h11M17 8l4 4-4 4"/></svg></button></form></div></header>
-  <nav class="tabs" aria-label="Navegação principal"><button class="tab active" aria-current="page" data-panel="dashboardPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Início</span></button><button class="tab" data-panel="routinePanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="3"/></svg></span><span>Ganhos e fixos</span></button><button class="tab" data-panel="entryPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar</span></button><button class="tab" data-panel="budgetsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span>Planejar</span></button><button class="tab" data-panel="investmentsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-10M15 5h6v6M3 21h18"/></svg></span><span>Investir</span></button><button class="tab" data-panel="debtsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 7h6M9 11h6M9 15h3"/></svg></span><span>Dívidas</span></button><button id="openCreditCards" class="tab" data-panel="cardsPanel" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><span>Cartões</span></button></nav>
+  <nav class="tabs" aria-label="Navegação principal"><button class="tab active" aria-current="page" data-panel="dashboardPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span>Início</span></button><button class="tab" data-panel="routinePanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="3"/></svg></span><span>Ganhos e fixos</span></button><button class="tab" data-panel="entryPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><span>Registrar</span></button><button class="tab" data-panel="budgetsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/></svg></span><span>Planejar</span></button><button class="tab" data-panel="investmentsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-10M15 5h6v6M3 21h18"/></svg></span><span>Investir</span></button><button class="tab" data-panel="futurePanel" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span>Futuro</span></button><button class="tab" data-panel="debtsPanel"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 7h6M9 11h6M9 15h3"/></svg></span><span>Dívidas</span></button><button id="openCreditCards" class="tab" data-panel="cardsPanel" type="button"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><span>Cartões</span></button></nav>
 
   <div id="dashboardPanel" class="panel" role="region" aria-label="Visão geral"><div class="period-control"><span>Mês de referência</span><div id="filters" class="controls"><select id="month" class="field month" aria-label="Mês"></select><select id="category" class="field" aria-label="Categoria"><option value="">Todas</option></select></div></div><div id="storageStatus" hidden class="storage-status">Verificando conexão com o aplicativo...</div><div class="ov" id="overview" aria-live="polite">
   <header class="ov-head">
@@ -1331,6 +1399,84 @@ body .foot{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);
 <section id="cardsKpis" class="cards-kpis" aria-label="Resumo dos cartões"></section>
 <div id="cardsGrid" class="cards-grid" aria-live="polite"></div>
 <section class="card-bills" aria-labelledby="cardBillsTitle"><div class="detail-heading"><div><span class="eyebrow">Compras e faturas</span><h3 id="cardBillsTitle">Faturas e compras</h3><p>Compras compõem a fatura. Só o pagamento confirmado sai do caixa do dia a dia.</p></div><button id="newCardPurchase" class="save" type="button">＋ Registrar compra no cartão</button></div><div class="bill-period"><label>Mês de vencimento<input id="cardBillMonth" type="month"></label><button id="linkExistingCardExpense" class="secondary" type="button">Vincular gasto já registrado</button></div><div id="cardBillMetrics" class="bill-metrics"></div><p class="quote-meta">No dia do fechamento, a compra vai para a próxima fatura. Você pode ajustar a primeira fatura ao cadastrar. Alterações no cartão valem para novas compras; parcelas antigas mantêm as datas. Valores dependem dos lançamentos e não são consultados no banco.</p><div id="cardBillList"></div><div id="cardBillMessage" class="message" role="status" hidden></div></section><section class="credit-card-section card" aria-labelledby="creditCardsTitle"><div class="detail-heading"><div><h3 id="creditCardsTitle">Meus cartões de crédito</h3><p>Nome, fechamento, vencimento e as metas de cada cartão.</p></div></div><div class="credit-card-layout"><details class="calm-disclosure" id="cardEditor"><summary>Cadastrar ou editar cartão</summary><form id="creditCardForm"><input name="id" type="hidden"><label>Qual cartão?<input name="name" maxlength="80" placeholder="Ex.: Nubank, Itaú, cartão principal" required></label><label>Dia de vencimento<input name="due_day" type="number" min="1" max="31" step="1" placeholder="Ex.: 10" required></label><label>Dia do fechamento<input name="closing_day" type="number" min="1" max="31" step="1" placeholder="Ex.: 25" required></label><label>Limite (R$, opcional)<input name="limit" type="number" min="0" max="10000000" step="0.01" placeholder="Ex.: 5000"></label><label>Meta de gasto por fatura (R$, opcional)<input name="spending_goal" type="number" min="0" max="10000000" step="0.01" placeholder="Ex.: 1500"></label><label>Máximo em parcelas por mês (R$, opcional)<input name="installment_cap" type="number" min="0" max="10000000" step="0.01" placeholder="Ex.: 600"></label><div class="credit-card-actions"><button type="submit" class="save">Salvar cartão</button><button id="cancelCreditCardEdit" class="secondary" type="button" hidden>Cancelar edição</button></div><div id="creditCardMessage" class="message" role="status" hidden></div><p class="quote-meta">Informe fechamento e vencimento para distribuir as compras nas faturas. Não informe número, senha ou código de segurança. O limite restante é estimado pelas compras e pagamentos registrados. Não executamos pagamentos.</p></form></details><div id="creditCardList"></div></div></section></div>
+<div id="futurePanel" class="panel" role="region" aria-label="Futuro" hidden><header class="ov-head fu-head">
+  <div><span class="ov-kicker">Próximos 12 meses</span><h2>Futuro</h2></div>
+  <span id="fuStatus" class="ov-status">—</span>
+</header>
+<p id="fuBasis" class="fu-basis" aria-live="polite">Calculando a projeção…</p>
+
+<section class="ov-card fu-controls" aria-label="Ajustes da projeção">
+  <div class="fu-field fu-mode">
+    <span class="ov-label" id="fuModeLabel">Como projetar gastos e renda</span>
+    <div class="fu-segment" role="group" aria-labelledby="fuModeLabel">
+      <button type="button" data-fu-mode="average" aria-pressed="true">Média do ano</button>
+      <button type="button" data-fu-mode="same_month" aria-pressed="false">Mês a mês</button>
+    </div>
+    <small id="fuModeHint">Cada mês recebe a média mensal dos últimos 12 meses fechados.</small>
+  </div>
+  <label class="fu-field">
+    <span class="ov-label">Aumento de salário (%)</span>
+    <input id="fuRaise" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="fuRaiseHint">
+    <small id="fuRaiseHint">Opcional. Vale a partir do mês escolhido.</small>
+  </label>
+  <label class="fu-field">
+    <span class="ov-label">Aumento a partir de</span>
+    <select id="fuRaiseFrom" disabled><option value="">—</option></select>
+  </label>
+  <label class="fu-field">
+    <span class="ov-label">Reajuste dos gastos (% ao ano)</span>
+    <input id="fuInflation" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="fuInflationHint">
+    <small id="fuInflationHint">Opcional. Aplica ao dia a dia e às parcelas variáveis.</small>
+  </label>
+  <div class="fu-actions"><button id="fuReset" class="ov-link" type="button">Restaurar padrão</button></div>
+  <p id="fuFormError" class="fu-error" role="alert" hidden></p>
+</section>
+
+<div id="fuWarnings" class="fu-warnings" aria-live="polite"></div>
+
+<section id="fuResults" class="fu-results" aria-live="polite" aria-busy="true">
+  <div class="ov-hero fu-hero">
+    <article class="ov-card ov-balance">
+      <div class="ov-card-top"><span class="ov-label">Sobra projetada no ano</span><span id="fuAvg" class="ov-chip">—</span></div>
+      <strong id="fuBalance" class="ov-big">—</strong>
+      <div id="fuUse" class="ov-stack" role="img" aria-label="Uso da renda projetada"></div>
+      <div id="fuUseLegend" class="ov-stack-legend"></div>
+    </article>
+    <article class="ov-card ov-kpi ov-in"><span class="ov-label">Renda do ano</span><strong id="fuIncome">—</strong><small id="fuIncomeNote">—</small></article>
+    <article class="ov-card ov-kpi ov-out"><span class="ov-label">Gastos do ano</span><strong id="fuExpenses">—</strong><small id="fuExpensesNote">—</small></article>
+    <article class="ov-card ov-kpi ov-wealth"><span class="ov-label">Rendimento da renda fixa</span><strong id="fuYield">—</strong><small id="fuYieldNote">—</small></article>
+  </div>
+
+  <div class="ov-grid ov-grid-2">
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Entra e sai por mês</h3><span class="ov-keys"><i class="k-in"></i>Renda <i class="k-out"></i>Gastos</span></div>
+      <div id="fuBars" class="fu-chart"></div>
+    </article>
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Patrimônio ao longo do ano</h3><span id="fuWealthNote" class="ov-pill">—</span></div>
+      <div id="fuWealth" class="fu-chart"></div>
+    </article>
+  </div>
+
+  <div class="ov-grid ov-grid-2">
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Para onde vai o dinheiro</h3><span id="fuSpendTotal" class="ov-pill">—</span></div>
+      <div id="fuSpend" class="fu-spend"></div>
+    </article>
+    <article class="ov-card">
+      <div class="ov-card-head"><h3>Renda fixa</h3><button class="ov-link" type="button" data-open-panel="investmentsPanel">Ver carteira →</button></div>
+      <div id="fuInvest" class="fu-invest"></div>
+    </article>
+  </div>
+
+  <article class="ov-card">
+    <div class="ov-card-head"><h3>Mês a mês</h3><span id="fuTableNote" class="ov-pill">—</span></div>
+    <div class="fu-table-wrap"><table class="fu-table"><caption class="fu-sr">Projeção mensal dos próximos 12 meses</caption><thead><tr><th scope="col">Mês</th><th scope="col">Renda</th><th scope="col">Gastos</th><th scope="col">Sobra</th><th scope="col">Rendimento</th><th scope="col">Patrimônio</th></tr></thead><tbody id="fuRows"></tbody></table></div>
+  </article>
+</section>
+
+<p class="fu-foot">É uma projeção, não uma promessa: usa o que você gastou e recebeu nos últimos 12 meses fechados e o que já está agendado (contas fixas, parcelas e dívidas). O mês em andamento não entra na média.</p>
+</div>
 
 <div id="debtPaymentModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="debtPaymentTitle" hidden><section class="modal-card compact-modal"><div class="modal-head"><h2 id="debtPaymentTitle">Registrar pagamento</h2><button id="closeDebtPayment" class="icon-button" type="button" aria-label="Fechar">×</button></div><form id="debtPaymentForm" class="entry-grid"><input name="id" type="hidden"><p id="debtPaymentDescription" class="wide"></p><label class="wide">Data em que pagou<input name="paid_date" type="date" required></label><p class="wide quote-meta">Marca a parcela existente como paga. Não cria outro gasto e não movimenta o caixa dos investimentos.</p><div id="debtPaymentMessage" class="message error" hidden></div><button class="save" type="submit">Confirmar pagamento</button></form></section></div>
 
@@ -3033,5 +3179,216 @@ month.addEventListener('change',()=>{const input=document.querySelector('#cardBi
 document.querySelector('#cardBillMonth')?.addEventListener('change',event=>{event.target.dataset.touched='1'});
 if(typeof renderRecurring==='function'){const baseRecurring=renderRecurring;renderRecurring=function(...args){const result=baseRecurring.apply(this,args);renderCardsOverview();return result}}
 renderCardsOverview();
+
+// Futuro: projeção dos próximos 12 meses. O cálculo é feito no servidor (/api/future);
+// aqui só ficam os ajustes, os gráficos e os textos.
+const FU_STORAGE='futuro.ajustes.v1';
+const FU_DEFAULTS={mode:'average',raise:'',raiseFrom:'',inflation:''};
+const fuState={settings:{...FU_DEFAULTS},data:null,stale:true,seq:0,controller:null,timer:0};
+const fuPanel=document.querySelector('#futurePanel');
+const fuEl=id=>document.getElementById(id);
+const fuCompact=new Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:0});
+const fuCompactBrl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1});
+const fuBrl=value=>brl(Math.abs(value)<.005?0:value);
+const fuSigned=value=>(value>=.005?'+\u00a0':'')+fuBrl(value);
+const fuMonthDate=key=>{const [year,month]=key.split('-').map(Number);return new Date(year,month-1,1)};
+const fuMonthName=key=>fuMonthDate(key).toLocaleDateString('pt-BR',{month:'short'}).replace('.','');
+const fuMonthShort=key=>`${fuMonthName(key)}/${key.slice(2,4)}`;
+const fuMonthLong=key=>fuMonthDate(key).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+const fuDay=iso=>iso?iso.split('-').reverse().join('/'):'';
+const fuPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
+
+function fuLoadSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(FU_STORAGE)||'null');
+    if(saved&&typeof saved==='object')fuState.settings={mode:saved.mode==='same_month'?'same_month':'average',raise:String(saved.raise??''),raiseFrom:String(saved.raiseFrom??''),inflation:String(saved.inflation??'')};
+  }catch(error){}
+}
+function fuSaveSettings(){try{localStorage.setItem(FU_STORAGE,JSON.stringify(fuState.settings))}catch(error){}}
+function fuPercent(text,label){
+  const raw=String(text??'').trim().replace('%','').replace(',','.');
+  if(!raw)return {value:0};
+  const value=Number(raw);
+  if(!Number.isFinite(value)||value<0||value>100)return {error:`${label}: informe um número entre 0 e 100.`};
+  return {value};
+}
+function fuFormError(message,retry){
+  const box=fuEl('fuFormError');
+  box.hidden=!message;
+  box.replaceChildren();
+  if(!message)return;
+  box.append(message);
+  if(retry){const button=document.createElement('button');button.type='button';button.className='ov-link';button.dataset.fuRetry='1';button.textContent=' Tentar de novo';box.append(button)}
+}
+function fuSyncControls(){
+  const {mode,raise,raiseFrom,inflation}=fuState.settings;
+  document.querySelectorAll('[data-fu-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.fuMode===mode)));
+  fuEl('fuModeHint').textContent=mode==='same_month'?'Cada mês repete o mesmo mês dos últimos 12 meses (julho de 2027 usa julho de 2026).':'Cada mês recebe a média mensal dos últimos 12 meses fechados.';
+  if(document.activeElement!==fuEl('fuRaise'))fuEl('fuRaise').value=raise;
+  if(document.activeElement!==fuEl('fuInflation'))fuEl('fuInflation').value=inflation;
+  const select=fuEl('fuRaiseFrom');
+  if(raiseFrom&&[...select.options].some(option=>option.value===raiseFrom))select.value=raiseFrom;
+}
+function fuFillMonths(months,selected){
+  const select=fuEl('fuRaiseFrom');
+  select.replaceChildren(...months.map(item=>{const option=document.createElement('option');option.value=item.month;option.textContent=fuMonthLong(item.month);return option}));
+  select.value=months.some(item=>item.month===selected)?selected:months[0].month;
+  select.disabled=false;
+}
+function fuQuery(){
+  const {mode,raise,raiseFrom,inflation}=fuState.settings;
+  const salary=fuPercent(raise,'Aumento de salário'),prices=fuPercent(inflation,'Reajuste dos gastos');
+  if(salary.error||prices.error)return {error:salary.error||prices.error};
+  const params=new URLSearchParams({mode,salary_raise:String(salary.value),inflation:String(prices.value)});
+  const horizon=fuState.data?.months.some(item=>item.month===raiseFrom);
+  if(salary.value>0&&raiseFrom&&horizon)params.set('salary_raise_from',raiseFrom);
+  return {params};
+}
+
+async function loadFuture(){
+  const query=fuQuery();
+  if(query.error){fuFormError(query.error);return}
+  fuFormError('');
+  const seq=++fuState.seq;
+  fuState.controller?.abort();
+  const controller=fuState.controller=new AbortController();
+  fuEl('fuResults').setAttribute('aria-busy','true');
+  try{
+    const response=await fetch('/api/future?'+query.params,{cache:'no-store',signal:controller.signal});
+    if(response.status===401){location.href='/login';return}
+    const body=await response.json().catch(()=>({}));
+    if(seq!==fuState.seq)return;
+    if(!response.ok||!body.ok)throw Error(body.error||'Não foi possível calcular a projeção.');
+    fuState.data=body;fuState.stale=false;
+    fuRender(body);
+    fuEl('fuResults').setAttribute('aria-busy','false');
+  }catch(error){
+    if(error.name==='AbortError'||seq!==fuState.seq)return;
+    fuEl('fuResults').setAttribute('aria-busy','false');
+    fuFormError(error.message||'Não foi possível calcular a projeção.',true);
+  }
+}
+function fuSchedule(delay=350){clearTimeout(fuState.timer);fuState.timer=setTimeout(loadFuture,delay)}
+function fuVisible(){return !fuPanel.hidden}
+
+function fuNiceTicks(max){
+  const rough=max/4,power=10**Math.floor(Math.log10(rough||1)),step=[1,2,2.5,5,10].map(m=>m*power).find(v=>v>=rough)||power;
+  const top=Math.ceil(max/step)*step;
+  return {top:top||1,ticks:Array.from({length:Math.round(top/step)+1},(_,i)=>i*step)};
+}
+function fuRenderBars(months){
+  const W=640,H=250,left=54,right=8,top=14,bottom=30,width=W-left-right,height=H-top-bottom;
+  const max=Math.max(1,...months.flatMap(item=>[item.income,item.expenses.total]));
+  const {top:ceiling,ticks}=fuNiceTicks(max),y=value=>top+height-value/ceiling*height;
+  const group=width/months.length,bar=Math.min(18,group*.34);
+  const grid=ticks.map(value=>`<line class="fu-grid" x1="${left}" x2="${W-right}" y1="${y(value)}" y2="${y(value)}"/><text class="ov-axis" x="${left-6}" y="${y(value)+4}" text-anchor="end">${fuCompact.format(value)}</text>`).join('');
+  const groups=months.map((item,index)=>{
+    const x=left+group*index+group/2,balance=item.balance;
+    const label=`${fuMonthLong(item.month)}: renda ${fuBrl(item.income)}, gastos ${fuBrl(item.expenses.total)}, sobra ${fuBrl(balance)}`;
+    return `<g><title>${esc(label)}</title><rect class="ov-bar-in" x="${x-bar-1}" y="${y(item.income)}" width="${bar}" height="${Math.max(0,top+height-y(item.income))}" rx="3"/><rect class="ov-bar-out" x="${x+1}" y="${y(item.expenses.total)}" width="${bar}" height="${Math.max(0,top+height-y(item.expenses.total))}" rx="3"/><text class="ov-axis" x="${x}" y="${H-9}" text-anchor="middle">${esc(fuMonthName(item.month))}</text></g>`}).join('');
+  fuEl('fuBars').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Renda e gastos projetados por mês">${grid}<line class="ov-base" x1="${left}" x2="${W-right}" y1="${top+height}" y2="${top+height}"/>${groups}</svg>`;
+}
+function fuRenderWealth(data){
+  const W=640,H=250,left=54,right=18,top=26,bottom=30,width=W-left-right,height=H-top-bottom;
+  const points=[{label:'hoje',value:data.totals.wealth_start},...data.months.map(item=>({label:fuMonthName(item.month),value:item.wealth,month:item.month}))];
+  const low=Math.min(...points.map(point=>point.value)),high=Math.max(...points.map(point=>point.value)),span=Math.max(high-low,Math.abs(high)*.02,1);
+  const floor=low>=0?Math.max(0,low-span*.25):low-span*.25,ceiling=high+span*.25;
+  const x=index=>left+width*index/(points.length-1),y=value=>top+height-(value-floor)/(ceiling-floor)*height;
+  const ticks=[0,1,2,3].map(step=>floor+(ceiling-floor)*step/3);
+  const grid=ticks.map(value=>`<line class="fu-grid" x1="${left}" x2="${W-right}" y1="${y(value)}" y2="${y(value)}"/><text class="ov-axis" x="${left-6}" y="${y(value)+4}" text-anchor="end">${fuCompact.format(value)}</text>`).join('');
+  const path=points.map((point,index)=>`${index?'L':'M'}${x(index).toFixed(1)} ${y(point.value).toFixed(1)}`).join(' ');
+  const area=`${path} L${x(points.length-1).toFixed(1)} ${top+height} L${x(0).toFixed(1)} ${top+height} Z`;
+  const labels=points.map((point,index)=>index===0||index%3===0?`<text class="ov-axis" x="${x(index)}" y="${H-9}" text-anchor="${index===0?'start':index===points.length-1?'end':'middle'}">${esc(point.label)}</text>`:'').join('');
+  const last=points.length-1;
+  fuEl('fuWealth').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Patrimônio projetado: de ${esc(fuBrl(points[0].value))} para ${esc(fuBrl(points[last].value))}">${grid}<path class="fu-line-area" d="${area}"/><path class="ov-line" d="${path}"/><circle class="ov-dot" cx="${x(0)}" cy="${y(points[0].value)}" r="5"/><circle class="ov-dot" cx="${x(last)}" cy="${y(points[last].value)}" r="5"/><text class="ov-dot-label" x="${x(0)+4}" y="${y(points[0].value)+24}" text-anchor="start">${esc(fuCompactBrl.format(points[0].value))}</text><text class="ov-dot-label" x="${x(last)}" y="${y(points[last].value)-12}" text-anchor="end">${esc(fuCompactBrl.format(points[last].value))}</text>${labels}</svg>`;
+}
+
+const FU_SPEND=[
+  {key:'fixed',label:'Contas fixas',color:'var(--red)',note:'Cadastradas em Ganhos e fixos'},
+  {key:'daily',label:'Dia a dia',color:'var(--amber)',note:'Mercado, lazer, transporte e outros gastos avulsos'},
+  {key:'installments',label:'Parcelas no cartão',color:'var(--blue)',note:'Parcelas já assumidas; se o histórico for maior, vale o histórico'},
+  {key:'debts',label:'Dívidas e financiamentos',color:'#a98bff',note:'Parcelas do calendário de Dívidas'}
+];
+const FU_INCOME_SOURCE={scheduled:'salário programado',declared:'renda informada',same_month:'mesmo mês do ano passado',average:'média do ano',none:'sem renda'};
+
+function fuRenderSummary(data){
+  const {totals,months,monthly_average:average,last_year:last,settings,basis}=data;
+  const first=months[0].month,end=months[months.length-1].month;
+  const hasIncome=totals.income>0,deficit=totals.balance<0;
+  const status=fuEl('fuStatus');
+  status.textContent=`${fuMonthShort(first)} a ${fuMonthShort(end)}`;
+  status.className='ov-status '+(deficit?'is-bad':'is-good');
+  const how=settings.mode==='same_month'?'repete cada mês do ano passado':'usa a média mensal';
+  fuEl('fuBasis').textContent=`Base: ${fuMonthLong(basis.from)} a ${fuMonthLong(basis.to)}, os 12 últimos meses fechados. A projeção ${how}: gastos do dia a dia de ${fuBrl(basis.daily_average)} por mês, ${basis.income_average>0?`renda média de ${fuBrl(basis.income_average)} por mês`:'sem renda registrada'}.`;
+  const balance=fuEl('fuBalance');
+  balance.textContent=fuSigned(totals.balance);
+  balance.className='ov-big '+(deficit?'is-bad':'is-good');
+  const chip=fuEl('fuAvg');chip.textContent=`${fuSigned(average.balance)} por mês`;
+  const spent=totals.expenses.total;
+  const usedShare=hasIncome?Math.min(1,spent/totals.income):0;
+  fuEl('fuUse').innerHTML=hasIncome?`<i class="s-paid" style="width:${(usedShare*100).toFixed(1)}%"></i>${usedShare<1?`<i class="s-free" style="width:${((1-usedShare)*100).toFixed(1)}%"></i>`:''}`:'';
+  fuEl('fuUseLegend').innerHTML=hasIncome?`<span><i class="s-paid"></i>Gastos: ${Math.round(spent/totals.income*100)}% da renda</span>${deficit?'':`<span><i class="s-free"></i>Sobra: ${Math.round(totals.balance/totals.income*100)}%</span>`}`:'<span>Sem renda registrada para comparar.</span>';
+  fuEl('fuIncome').textContent=fuBrl(totals.income);
+  const sources={};months.forEach(item=>{sources[item.income_source]=(sources[item.income_source]||0)+1});
+  const parts=Object.entries(sources).sort((a,b)=>b[1]-a[1]).map(([key,count])=>`${FU_INCOME_SOURCE[key]||key}${Object.keys(sources).length>1?` (${count})`:''}`);
+  const raise=Number(settings.salary_raise)>0?` · +${String(settings.salary_raise).replace('.',',')}% desde ${fuMonthShort(settings.raise_from)}`:'';
+  fuEl('fuIncomeNote').textContent=(parts.join(', ')||'—')+raise;
+  fuEl('fuExpenses').textContent=fuBrl(spent);
+  const pastText=last.expense_months?` · últimos 12 meses: ${fuBrl(last.expenses)}${last.expense_months<12?` (${fuPlural(last.expense_months,'mês','meses')})`:''}`:'';
+  fuEl('fuExpensesNote').textContent=`${fuBrl(average.expenses)} por mês${pastText}`;
+  fuEl('fuYield').textContent=fuSigned(totals.yield_gross);
+  fuEl('fuYieldNote').textContent=data.investments.length?`Líquido estimado: ${fuBrl(totals.yield_net)} depois do IR`:'Nenhuma renda fixa com taxa para projetar';
+  const wealthDelta=totals.wealth_end-totals.wealth_start;
+  const pill=fuEl('fuWealthNote');pill.textContent=`${fuSigned(wealthDelta)} no ano`;pill.className='ov-pill '+(wealthDelta>=0?'is-good':'is-bad');
+}
+function fuRenderSpend(data){
+  const {expenses}=data.totals,total=expenses.total;
+  fuEl('fuSpendTotal').textContent=fuBrl(total);
+  const rows=FU_SPEND.filter(item=>expenses[item.key]>0.004);
+  fuEl('fuSpend').innerHTML=rows.length?rows.map(item=>{
+    const value=expenses[item.key],share=total?value/total*100:0;
+    return `<div class="fu-spend-row"><div class="fu-spend-top"><span>${esc(item.label)}</span><b>${esc(fuBrl(value))}</b></div><div class="ov-track" role="img" aria-label="${esc(item.label)}: ${Math.round(share)}% dos gastos"><i style="width:${share.toFixed(1)}%;--c:${item.color}"></i></div><small>${Math.round(share)}% · ${esc(fuBrl(value/12))} por mês · ${esc(item.note)}</small></div>`}).join(''):'<p class="ov-empty">Sem gastos projetados. Registre lançamentos ou contas fixas para ver o ano.</p>';
+}
+function fuRenderInvest(data){
+  const end=fuMonthShort(data.months[data.months.length-1].month);
+  const items=data.investments.map(item=>{
+    const tag=item.matured?'<span class="fu-tag">já venceu</span>':item.matures_in_horizon?`<span class="fu-tag">vence em ${esc(fuDay(item.maturity_date))}</span>`:'';
+    return `<article class="fu-inv"><div class="fu-inv-top"><strong>${esc(item.name)}${tag}</strong><span>${esc([item.institution,item.rate].filter(Boolean).join(' · '))}</span></div><dl><div><dt>Hoje</dt><dd>${esc(fuBrl(item.value_now))}</dd></div><div><dt>Em ${esc(end)}</dt><dd>${esc(fuBrl(item.value_end))}</dd></div><div><dt>Rende (bruto)</dt><dd class="is-good">${esc(fuSigned(item.yield_gross))}</dd></div><div><dt>Líquido estimado</dt><dd>${esc(fuSigned(item.yield_net))}</dd></div></dl><small>${esc(item.tax_note||'')}</small></article>`}).join('');
+  const skipped=data.skipped_investments.map(item=>`<article class="fu-inv is-skipped"><div class="fu-inv-top"><strong>${esc(item.name)}<span class="fu-tag">fora da projeção</span></strong></div><small>${esc(item.reason)}</small></article>`).join('');
+  fuEl('fuInvest').innerHTML=items||skipped?items+skipped:'<p class="ov-empty">Nenhuma renda fixa cadastrada. Em Investir, cadastre CDB, LCI ou Tesouro com a taxa para ver o rendimento projetado.</p>';
+}
+function fuRenderTable(data){
+  fuEl('fuTableNote').textContent=data.settings.mode==='same_month'?'mês a mês':'média do ano';
+  const row=(item,extra='')=>`<tr class="${item.balance<0?'is-neg':''}${extra}"><td>${esc(item.label)}</td><td>${esc(fuBrl(item.income))}</td><td>${esc(fuBrl(item.expenses))}</td><td>${esc(fuSigned(item.balance))}</td><td>${esc(item.yield?fuSigned(item.yield):'—')}</td><td>${esc(fuBrl(item.wealth))}</td></tr>`;
+  const rows=data.months.map(item=>row({label:fuMonthShort(item.month),income:item.income,expenses:item.expenses.total,balance:item.balance,yield:item.yield,wealth:item.wealth}));
+  const totals=data.totals;
+  fuEl('fuRows').innerHTML=rows.join('')+row({label:'Ano',income:totals.income,expenses:totals.expenses.total,balance:totals.balance,yield:totals.yield_gross,wealth:totals.wealth_end},' fu-total');
+}
+function fuRenderWarnings(data){
+  const severe=new Set(['no_history','very_short_history','no_income','deficit']);
+  const notes=data.warnings.map(item=>`<p class="fu-note${item.code==='deficit'?' is-bad':severe.has(item.code)?' is-warn':''}">${esc(item.text)}${item.code==='deficit'&&item.months?` (${esc(item.months.map(fuMonthShort).join(', '))})`:''}</p>`);
+  fuEl('fuWarnings').innerHTML=notes.join('');
+}
+function fuRender(data){
+  const known=data.months.some(item=>item.month===fuState.settings.raiseFrom);
+  if(!known&&fuState.settings.raiseFrom){fuState.settings.raiseFrom='';fuSaveSettings()}
+  fuFillMonths(data.months,fuState.settings.raiseFrom||data.settings.raise_from);
+  fuSyncControls();
+  if(known&&Number(data.settings.salary_raise)>0&&data.settings.raise_from!==fuState.settings.raiseFrom)fuSchedule(0);
+  fuRenderSummary(data);fuRenderBars(data.months);fuRenderWealth(data);fuRenderSpend(data);fuRenderInvest(data);fuRenderTable(data);fuRenderWarnings(data);
+}
+
+(function(){
+  if(!fuPanel)return;
+  fuLoadSettings();fuSyncControls();
+  document.querySelectorAll('[data-fu-mode]').forEach(button=>button.addEventListener('click',()=>{fuState.settings.mode=button.dataset.fuMode;fuSaveSettings();fuSyncControls();fuSchedule(0)}));
+  fuEl('fuRaise').addEventListener('input',event=>{fuState.settings.raise=event.target.value;fuSaveSettings();fuSchedule()});
+  fuEl('fuInflation').addEventListener('input',event=>{fuState.settings.inflation=event.target.value;fuSaveSettings();fuSchedule()});
+  fuEl('fuRaiseFrom').addEventListener('change',event=>{fuState.settings.raiseFrom=event.target.value;fuSaveSettings();if(Number(String(fuState.settings.raise).replace(',','.'))>0)fuSchedule(0)});
+  fuEl('fuReset').addEventListener('click',()=>{fuState.settings={...FU_DEFAULTS};fuSaveSettings();fuSyncControls();if(fuState.data)fuFillMonths(fuState.data.months,fuState.data.months[0].month);fuSchedule(0)});
+  fuEl('fuFormError').addEventListener('click',event=>{if(event.target.closest('[data-fu-retry]'))loadFuture()});
+  document.querySelector('.tab[data-panel="futurePanel"]')?.addEventListener('click',()=>{if(fuState.stale||!fuState.data)loadFuture()});
+  ['finance-updated','bootstrap-loaded'].forEach(name=>document.addEventListener(name,()=>{fuState.stale=true;if(fuVisible())fuSchedule(200)}));
+})();
 
 </script></body></html>

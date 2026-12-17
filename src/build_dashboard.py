@@ -338,6 +338,10 @@ html=focus_layout.apply(html)
 html=focus_layout.cards_panel(html,(ROOT/'src/cards_overview.html').read_text(encoding='utf-8'))
 html=html.replace('</style>',(ROOT/'src/cards_overview.css').read_text(encoding='utf-8')+'\n</style>',1)
 html=html.replace('</script>',(ROOT/'src/cards_overview.js').read_text(encoding='utf-8')+'\n</script>',1)
+html=focus_layout.future_panel(html,(ROOT/'src/future_panel.html').read_text(encoding='utf-8'))
+html=html.replace('<button class="tab" data-panel="debtsPanel">','<button class="tab" data-panel="futurePanel" type="button"><span class="tab-icon" aria-hidden="true">◔</span><span>Futuro</span></button><button class="tab" data-panel="debtsPanel">',1)
+html=html.replace('</style>',(ROOT/'src/future_panel.css').read_text(encoding='utf-8')+'\n</style>',1)
+html=html.replace('</script>',(ROOT/'src/future_panel.js').read_text(encoding='utf-8')+'\n</script>',1)
 
 icons = {
     "≡": '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="18" cy="18" r="3"/>',
@@ -347,6 +351,7 @@ icons = {
     "◌": '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 11h16M8 15h3M8 18h6"/>',
     "↗": '<path d="M3 17l6-6 4 4 8-10M15 5h6v6M3 21h18"/>',
     "◷": '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 7h6M9 11h6M9 15h3"/>',
+    "◔": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
 }
 for glyph, paths in icons.items():
     html = html.replace(f'<span class="tab-icon" aria-hidden="true">{glyph}</span>',

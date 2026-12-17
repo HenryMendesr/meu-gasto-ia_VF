@@ -83,6 +83,13 @@ def cards_panel(html, overview):
     return html.replace(debts, debts + '\n' + panel, 1)
 
 
+def future_panel(html, content):
+    """Projection of the next twelve months: its own tab, placed after the cards panel."""
+    panel = '<div id="futurePanel" class="panel" role="region" aria-label="Futuro" hidden>' + content + '</div>'
+    cards, _ = take_element(html, re.search(r'<div id="cardsPanel"[^>]*>', html).group())
+    return html.replace(cards, cards + '\n' + panel, 1)
+
+
 def apply(html):
     html = investments(html)
     # Registrar: the form first; report and list after it.
