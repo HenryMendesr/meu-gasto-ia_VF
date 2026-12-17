@@ -590,3 +590,106 @@ def portfolio_outlook(user_id=None, years=None, cdi_fetcher=None) -> dict:
     return {'years': horizons, 'items': items, 'skipped': skipped, 'totals': totals,
             'principal': round(sum(item['principal'] for item in items), 2),
             'notes': [note for note in dict.fromkeys(note for item in items for note in item['notes'])]}
+
+
+# ------------------------------------------------------- calculadora de juros compostos
+TAX_MODES = {'regressive', 'exempt'}
+RATE_KINDS = {'year', 'month', 'cdi'}
+
+
+def calculator(payload: dict, cdi_fetcher=None) -> dict:
+    """Simula valor inicial + aportes mensais com juros compostos, bruto e líquido de IR.
+
+    Juros mensais equivalentes à taxa anual, aportes no fim (ou no início) de cada mês e,
+    se escolhido, aporte reajustado uma vez por ano. O IR regressivo conta a idade de cada aporte."""
+    if not isinstance(payload, dict):
+        raise ValueError('Dados da simulação inválidos')
+
+    def number(key, label, minimum=0.0, maximum=None, default=0.0):
+        value = payload.get(key)
+        try:
+            result = float(default if value in (None, '') else value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f'{label} inválido') from exc
+        if not math.isfinite(result) or result < minimum or (maximum is not None and result > maximum):
+            limit = f' entre {minimum:g} e {maximum:g}' if maximum is not None else f' a partir de {minimum:g}'
+            raise ValueError(f'{label} deve ficar{limit}')
+        return result
+
+    initial = number('initial', 'Valor inicial', 0, 100_000_000)
+    monthly = number('monthly', 'Aporte mensal', 0, 10_000_000)
+    if initial + monthly <= 0:
+        raise ValueError('Informe um valor inicial ou um aporte mensal')
+    growth = number('contribution_growth', 'Reajuste do aporte', 0, 100)
+    inflation = number('inflation', 'Inflação', 0, 100)
+    years = int(number('years', 'Anos', 0, 50))
+    extra = int(number('extra_months', 'Meses', 0, 11))
+    months = years * 12 + extra
+    if not 1 <= months <= 600:
+        raise ValueError('Escolha um prazo de 1 mês a 50 anos')
+    kind = str(payload.get('rate_kind') or 'year')
+    tax_mode = str(payload.get('tax') or 'regressive')
+    timing = str(payload.get('timing') or 'end')
+    if kind not in RATE_KINDS or tax_mode not in TAX_MODES or timing not in {'end', 'start'}:
+        raise ValueError('Opção inválida na simulação')
+
+    cdi = cdi_source = None
+    if kind == 'cdi':
+        rate = number('rate', 'Percentual do CDI', 0, 300, 100)
+        cdi_value = payload.get('cdi')
+        if cdi_value in (None, ''):
+            cdi, cdi_source = current_cdi(cdi_fetcher)
+        else:
+            cdi = number('cdi', 'CDI anual', 0, 100)
+        annual = cdi_annual(cdi, rate)
+    elif kind == 'month':
+        rate = number('rate', 'Taxa ao mês', 0, 10)
+        annual = (1 + rate / 100) ** 12 - 1
+    else:
+        rate = number('rate', 'Taxa ao ano', 0, 100)
+        annual = rate / 100
+    step = (1 + annual) ** (1 / 12)
+
+    # (valor aplicado, mês em que entra). 'end' entra no fim do mês m; 'start', no começo.
+    lots = [[initial, 0]] if initial else []
+    for month in range(1, months + 1):
+        amount = monthly * (1 + growth / 100) ** ((month - 1) // 12)
+        if amount:
+            lots.append([amount, month if timing == 'end' else month - 1])
+    exempt = tax_mode == 'exempt'
+
+    def at(month: int) -> dict:
+        entered = [lot for lot in lots if lot[1] <= month]
+        invested = sum(lot[0] for lot in entered)
+        gross = sum(lot[0] * step ** (month - lot[1]) for lot in entered)
+        tax = 0.0 if exempt else sum(
+            max(0.0, lot[0] * step ** (month - lot[1]) - lot[0]) * tax_rate(round((month - lot[1]) * 365 / 12))
+            for lot in entered)
+        return {'month': month, 'invested': round(invested, 2), 'gross': round(gross, 2), 'tax': round(tax, 2),
+                'net': round(gross - tax, 2), 'gain_net': round(gross - tax - invested, 2)}
+
+    chart_step = max(1, math.ceil(months / 120))
+    sample = sorted({0, months, *range(chart_step, months, chart_step), *range(12, months, 12)})
+    points = {month: at(month) for month in sample}
+    last = points[months]
+    yearly = [{'year': month // 12, **points[month]} for month in sorted(points) if month % 12 == 0 and month]
+    if months % 12:
+        yearly.append({'year': months / 12, **last})
+    final_contribution = monthly * (1 + growth / 100) ** ((months - 1) // 12)
+    real = last['net'] / (1 + inflation / 100) ** (months / 12) if inflation else None
+    notes = []
+    if kind == 'cdi':
+        notes.append(f'O CDI fica em {pt(cdi)}% ao ano durante todo o prazo. O CDI real muda, então é uma estimativa.')
+    if exempt:
+        notes.append('Sem imposto: vale para LCI, LCA, poupança e outras aplicações isentas.')
+    else:
+        notes.append('IR regressivo da renda fixa (22,5% a 15%) pela idade de cada aporte, descontado no resgate. IOF só vale nos primeiros 30 dias e não entra.')
+    if inflation:
+        notes.append('Valor de hoje: o líquido final dividido pela inflação acumulada do prazo.')
+    return {
+        'summary': {**last, 'gain_gross': round(last['gross'] - last['invested'], 2), 'annual_rate': round(annual * 100, 4),
+                    'monthly_rate': round((step - 1) * 100, 4), 'months': months, 'final_contribution': round(final_contribution, 2),
+                    'real_net': round(real, 2) if real is not None else None},
+        'yearly': yearly, 'points': [points[month] for month in sorted(points)],
+        'cdi_rate': cdi, 'cdi_source': cdi_source, 'notes': notes,
+    }

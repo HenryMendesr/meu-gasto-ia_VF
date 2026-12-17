@@ -200,7 +200,7 @@ Atualizações de cotação mantêm o ativo aberto e o período escolhido. Se um
 
 ### Navegação
 
-A navegação principal mostra **Início**, **Ganhos e fixos**, **Registrar**, **Planejar**, **Investir**, **Futuro**, **Dívidas** e **Cartões**. O Início é um painel somente de leitura, com números e gráficos; os lançamentos ficam em **Registrar**.
+A navegação principal mostra **Início**, **Ganhos e fixos**, **Registrar**, **Planejar**, **Investir**, **Futuro**, **Juros**, **Dívidas** e **Cartões**. O Início é um painel somente de leitura, com números e gráficos; os lançamentos ficam em **Registrar**.
 
 ### Cotações: mercado fracionário e terceira fonte
 
@@ -250,3 +250,8 @@ Seção em Investir, abaixo da lista de investimentos ativos (`GET /api/investme
 
 ### Gráfico de projeção em cada renda fixa
 Ao abrir um investimento de renda fixa em Investir, abaixo do histórico aparece o card "Quanto vai render" (`src/asset_forecast.js`): curva do valor bruto e líquido de hoje até o prazo (1, 3, 5, 10, 20 ou 30 anos), com a linha do valor aplicado, o ponto de vencimento quando houver, consulta por data ao passar o mouse e os quatro números do prazo (saldo hoje, líquido, ganho líquido, IR e IOF). O prazo é o mesmo da seção "Quanto vai render" da carteira.
+
+### Juros (calculadora de juros compostos)
+A aba **Juros** simula qualquer investimento, cadastrado ou não: valor inicial, aporte mensal (com reajuste anual opcional, no começo ou no fim do mês), prazo de 1 mês a 50 anos e rentabilidade em % ao ano, % ao mês ou % do CDI (em branco, usa o CDI de hoje). O resultado mostra o total líquido, o investido, os juros ganhos, o imposto no resgate, o valor de hoje descontada a inflação (opcional), um gráfico com consulta por data e a tabela ano a ano.
+
+O cálculo é feito no servidor (`POST /api/calculator`, `future.calculator`), sem gravar nada: os juros do mês usam a taxa equivalente à anual, e o IR regressivo (22,5%, 20%, 17,5% ou 15%) conta a idade de cada aporte. Há opção de aplicação isenta (LCI, LCA, poupança). Os campos ficam salvos no navegador. No celular o menu inferior passa a rolar na horizontal por causa do número de abas.

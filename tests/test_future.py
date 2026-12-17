@@ -503,5 +503,79 @@ class OutlookTests(unittest.TestCase):
             future.outlook('texto')
 
 
+class CalculatorTests(unittest.TestCase):
+    def run_calc(self, **changes):
+        base = {'initial': 1000, 'monthly': 0, 'years': 1, 'rate_kind': 'year', 'rate': 12, 'tax': 'exempt'}
+        return future.calculator({**base, **changes})
+
+    def test_initial_amount_alone_compounds_to_the_annual_rate(self):
+        summary = self.run_calc()['summary']
+        self.assertEqual(1000, summary['invested'])
+        self.assertAlmostEqual(1120, summary['gross'], places=2)
+        self.assertEqual(summary['gross'], summary['net'])
+        self.assertAlmostEqual(120, summary['gain_net'], places=2)
+        self.assertAlmostEqual(12, summary['annual_rate'], places=4)
+
+    def test_monthly_contributions_match_the_annuity_formula(self):
+        step = 1.12 ** (1 / 12)
+        for timing, factor in (('end', 1), ('start', step)):
+            summary = self.run_calc(initial=0, monthly=500, years=10, timing=timing)['summary']
+            expected = 500 * (step ** 120 - 1) / (step - 1) * factor
+            self.assertAlmostEqual(expected, summary['gross'], delta=0.05, msg=timing)
+            self.assertEqual(60000, summary['invested'])
+
+    def test_contribution_growth_steps_up_once_a_year(self):
+        summary = self.run_calc(initial=0, monthly=100, years=3, rate=0, growth=0, contribution_growth=10)['summary']
+        self.assertEqual(round(12 * 100 + 12 * 110 + 12 * 121, 2), summary['invested'])
+        self.assertEqual(summary['invested'], summary['gross'])
+        self.assertEqual(121, summary['final_contribution'])
+
+    def test_monthly_and_cdi_rates_convert_to_the_annual_equivalent(self):
+        month = self.run_calc(rate_kind='month', rate=1)['summary']
+        self.assertAlmostEqual(1000 * 1.01 ** 12, month['gross'], places=2)
+        cdi = self.run_calc(rate_kind='cdi', rate=110, cdi=14.9)['summary']
+        self.assertAlmostEqual(annual_cdi(110, 14.9) * 100, cdi['annual_rate'], places=3)
+        fetched = future.calculator({'initial': 1000, 'years': 1, 'rate_kind': 'cdi', 'rate': 100, 'tax': 'exempt'},
+                                    cdi_fetcher=lambda: {'rate': 10, 'source': 'Banco Central'})
+        self.assertEqual((10, 'Banco Central'), (fetched['cdi_rate'], fetched['cdi_source']))
+        self.assertAlmostEqual(10, fetched['summary']['annual_rate'], places=3)
+
+    def test_regressive_tax_uses_the_age_of_each_contribution(self):
+        single = self.run_calc(tax='regressive')['summary']
+        self.assertAlmostEqual(120 * .175, single['tax'], places=2)                 # 365 dias: 17,5%
+        self.assertAlmostEqual(1120 - 120 * .175, single['net'], places=2)
+        mixed = self.run_calc(initial=0, monthly=1000, years=3, tax='regressive')
+        step = 1.12 ** (1 / 12)
+        expected = sum(max(0, 1000 * step ** (36 - month) - 1000) * future.tax_rate(round((36 - month) * 365 / 12)) for month in range(1, 37))
+        self.assertAlmostEqual(expected, mixed['summary']['tax'], delta=0.05)
+        self.assertGreater(mixed['summary']['tax'], 0)
+
+    def test_yearly_rows_points_and_real_value(self):
+        result = self.run_calc(initial=1000, monthly=200, years=5, extra_months=3, inflation=5, tax='regressive')
+        self.assertEqual([1, 2, 3, 4, 5, 63 / 12], [row['year'] for row in result['yearly']])
+        self.assertEqual(0, result['points'][0]['month'])
+        self.assertEqual(63, result['points'][-1]['month'])
+        self.assertLessEqual(len(result['points']), 125)
+        self.assertEqual(result['summary']['net'], result['yearly'][-1]['net'])
+        self.assertAlmostEqual(result['summary']['net'] / 1.05 ** (63 / 12), result['summary']['real_net'], places=2)
+        long_run = self.run_calc(years=50, monthly=100)
+        self.assertLessEqual(len(long_run["points"]), 175)
+        self.assertEqual(50, long_run['yearly'][-1]['year'])
+
+    def test_invalid_inputs_are_rejected(self):
+        bad = ({'initial': -1}, {'initial': 0, 'monthly': 0}, {'years': 0, 'extra_months': 0}, {'years': 51}, {'rate': -1}, {'rate': 101},
+               {'rate_kind': 'month', 'rate': 11}, {'rate_kind': 'cdi', 'rate': 301, 'cdi': 10}, {'tax': 'x'}, {'timing': 'x'}, {'rate_kind': 'x'},
+               {'inflation': 101}, {'initial': 'abc'}, {'monthly': float('inf')}, {'contribution_growth': 101})
+        for changes in bad:
+            with self.assertRaises(ValueError, msg=str(changes)):
+                self.run_calc(**changes)
+        with self.assertRaises(ValueError):
+            future.calculator([])
+        def broken():
+            raise OSError('sem rede')
+        with self.assertRaisesRegex(ValueError, 'CDI'):
+            future.calculator({'initial': 1000, 'years': 1, 'rate_kind': 'cdi', 'rate': 100}, cdi_fetcher=broken)
+
+
 if __name__ == '__main__':
     unittest.main()

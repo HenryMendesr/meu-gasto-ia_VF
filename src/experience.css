@@ -11,7 +11,7 @@ body .shell>nav.tabs #openCreditCards:hover{background:var(--surface);color:var(
 body .shell>nav.tabs #openCreditCards.active{background:var(--surface-3);color:var(--mint)}
 body .shell>nav.tabs .tab-icon{display:grid;place-items:center;flex-shrink:0}
 body .shell>nav.tabs button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
-@media(max-width:800px){body .shell>nav.tabs{grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding-inline:4px}body .shell>nav.tabs .tab,body .shell>nav.tabs #openCreditCards{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:6px 1px;min-width:0;min-height:56px;font-size:9px;line-height:1.2;text-align:center;white-space:normal}body .shell>nav.tabs .tab-icon,body .shell>nav.tabs .tab-icon svg{width:21px;height:21px}body .shell>nav.tabs .tab>span:last-child{min-height:22px;display:flex;align-items:center;justify-content:center}}
+@media(max-width:800px){body .shell>nav.tabs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(52px,1fr);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:0;padding-inline:4px}body .shell>nav.tabs::-webkit-scrollbar{display:none}body .shell>nav.tabs .tab,body .shell>nav.tabs #openCreditCards{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:6px 1px;min-width:0;min-height:56px;font-size:9px;line-height:1.2;text-align:center;white-space:normal}body .shell>nav.tabs .tab-icon,body .shell>nav.tabs .tab-icon svg{width:21px;height:21px}body .shell>nav.tabs .tab>span:last-child{min-height:22px;display:flex;align-items:center;justify-content:center}}
 
 
 #dashboardPanel #category{display:none}

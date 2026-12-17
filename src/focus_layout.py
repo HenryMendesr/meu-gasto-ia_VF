@@ -90,6 +90,13 @@ def future_panel(html, content):
     return html.replace(cards, cards + '\n' + panel, 1)
 
 
+def calculator_panel(html, content):
+    """Compound-interest simulator: its own tab, placed right after the future panel."""
+    panel = '<div id="calculatorPanel" class="panel" role="region" aria-label="Calculadora de juros" hidden>' + content + '</div>'
+    future, _ = take_element(html, re.search(r'<div id="futurePanel"[^>]*>', html).group())
+    return html.replace(future, future + '\n' + panel, 1)
+
+
 def apply(html):
     html = investments(html)
     # Registrar: the form first; report and list after it.

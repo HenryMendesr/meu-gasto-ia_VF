@@ -1,0 +1,49 @@
+/* Juros: calculadora de juros compostos */
+.cj-head{margin-bottom:0}
+.cj-basis{margin:2px 0 14px;color:var(--ink-2);font-size:13px;line-height:1.5}
+.cj-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 18px;align-items:start;margin-bottom:14px}
+.cj-field{display:grid;gap:6px;align-content:start;min-width:0}
+.cj-field small{color:var(--muted);font-size:12px;line-height:1.4}
+.cj-field input,.cj-field select{width:100%;min-width:0}
+.cj-rate{grid-column:span 2}
+.cj-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.cj-pair-rate{grid-template-columns:minmax(80px,.7fr) minmax(0,1.6fr)}
+.cj-pair select{width:auto}
+.cj-kind{min-width:0}
+.cj-kind button{white-space:nowrap;padding-inline:6px}
+.cj-more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:10px}
+.cj-more summary{cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:650;list-style:none}
+.cj-more summary::-webkit-details-marker{display:none}
+.cj-more summary::before{content:"+";display:inline-block;width:18px;color:var(--green);font-weight:800}
+.cj-more[open] summary::before{content:"−"}
+.cj-more summary:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:6px}
+.cj-more-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;margin-top:12px}
+.cj-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.cj-sub{display:block;margin-top:6px;color:var(--muted);font-size:12px;line-height:1.45}
+.cj-hero .ov-kpi strong{font-size:clamp(17px,1.6vw,22px);white-space:nowrap}
+.cj-hero .ov-big{white-space:nowrap}
+.cj-hero .ov-wealth strong{color:var(--green)}
+.cj-results[aria-busy="true"] .ov-big,.cj-results[aria-busy="true"] .ov-kpi strong{opacity:.45}
+.cj-chart{position:relative;touch-action:pan-y}
+.cj-chart svg{display:block;width:100%;height:auto}
+.cj-inv-line{fill:none;stroke:var(--ink-2);stroke-width:2;stroke-dasharray:6 5;stroke-linecap:round;stroke-linejoin:round}
+.cj-cursor{stroke:var(--ink-2);stroke-width:1;stroke-dasharray:3 4;opacity:0}
+.cj-chart.is-active .cj-cursor,.cj-chart.is-active .cj-point{opacity:1}
+.cj-point{fill:var(--green);stroke:var(--surface);stroke-width:2;opacity:0}
+.cj-tip{position:absolute;top:6px;left:0;display:none;min-width:150px;padding:9px 12px;border:1px solid var(--line-strong);border-radius:12px;background:var(--surface-2);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12px;line-height:1.5;pointer-events:none;z-index:2}
+.cj-chart.is-active .cj-tip{display:block}
+.cj-tip b{display:block;margin-bottom:2px;font-size:13px}
+.cj-tip span{display:flex;justify-content:space-between;gap:14px;color:var(--ink-2);white-space:nowrap}
+.cj-tip span strong{color:var(--ink);font-weight:700}
+.cj-k-net,.cj-k-inv{display:inline-block;width:14px;height:0;margin:0 4px 3px 10px;border-top:3px solid var(--green);vertical-align:middle}
+.cj-k-inv{border-top:2px dashed var(--ink-2)}
+.cj-chart.is-narrow .ov-axis{font-size:15px}
+.cj-table{min-width:520px}
+.cj-table td:last-child{font-weight:700}
+@media (max-width:1100px){.cj-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.cj-rate{grid-column:1/-1}.cj-more-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  .cj-controls{grid-template-columns:1fr;gap:12px}
+  .cj-pair-rate{grid-template-columns:1fr}
+  .cj-more-grid{grid-template-columns:1fr}
+  .cj-hero{display:grid;grid-template-columns:minmax(0,1fr)}.cj-hero>.ov-card{grid-column:auto}
+}

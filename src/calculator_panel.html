@@ -1,0 +1,91 @@
+<header class="ov-head cj-head">
+  <div><span class="ov-kicker">Simulador</span><h2>Juros</h2></div>
+  <span id="cjStatus" class="ov-status">—</span>
+</header>
+<p class="cj-basis">Simule quanto um valor inicial e aportes mensais viram com juros compostos. Serve para qualquer investimento, não precisa estar cadastrado.</p>
+
+<form id="cjForm" class="ov-card cj-controls" aria-label="Dados da simulação" novalidate>
+  <label class="cj-field">
+    <span class="ov-label">Valor inicial (R$)</span>
+    <input id="cjInitial" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+  </label>
+  <label class="cj-field">
+    <span class="ov-label">Aporte mensal (R$)</span>
+    <input id="cjMonthly" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00">
+  </label>
+  <div class="cj-field">
+    <label class="ov-label" for="cjTerm">Prazo</label>
+    <div class="cj-pair">
+      <input id="cjTerm" type="text" inputmode="numeric" autocomplete="off" placeholder="10">
+      <select id="cjTermUnit" aria-label="Unidade do prazo"><option value="years">anos</option><option value="months">meses</option></select>
+    </div>
+  </div>
+  <div class="cj-field cj-rate">
+    <span class="ov-label" id="cjKindLabel">Rentabilidade</span>
+    <div class="cj-pair cj-pair-rate">
+      <input id="cjRate" type="text" inputmode="decimal" autocomplete="off" placeholder="10" aria-labelledby="cjKindLabel">
+      <div class="fu-segment cj-kind" role="group" aria-label="Tipo de taxa">
+        <button type="button" data-cj-kind="year" aria-pressed="true">% ao ano</button>
+        <button type="button" data-cj-kind="month" aria-pressed="false">% ao mês</button>
+        <button type="button" data-cj-kind="cdi" aria-pressed="false">% do CDI</button>
+      </div>
+    </div>
+    <small id="cjRateHint">Taxa efetiva anual. Os juros do mês são a taxa equivalente.</small>
+  </div>
+  <label class="cj-field cj-cdi" id="cjCdiField" hidden>
+    <span class="ov-label">CDI anual (%)</span>
+    <input id="cjCdi" type="text" inputmode="decimal" autocomplete="off" placeholder="automático">
+    <small>Em branco, usa o CDI de hoje.</small>
+  </label>
+  <label class="cj-field">
+    <span class="ov-label">Imposto no resgate</span>
+    <select id="cjTax"><option value="regressive">IR regressivo (CDB, Tesouro)</option><option value="exempt">Isento (LCI, LCA, poupança)</option></select>
+  </label>
+  <details class="cj-more" id="cjMore">
+    <summary>Mais opções</summary>
+    <div class="cj-more-grid">
+      <label class="cj-field">
+        <span class="ov-label">Reajuste do aporte (% ao ano)</span>
+        <input id="cjGrowth" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        <small>O aporte sobe uma vez por ano.</small>
+      </label>
+      <label class="cj-field">
+        <span class="ov-label">Inflação (% ao ano)</span>
+        <input id="cjInflation" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+        <small>Mostra o resultado em valor de hoje.</small>
+      </label>
+      <label class="cj-field">
+        <span class="ov-label">Quando aportar</span>
+        <select id="cjTiming"><option value="end">No fim de cada mês</option><option value="start">No começo de cada mês</option></select>
+      </label>
+    </div>
+  </details>
+  <div class="cj-actions"><button id="cjReset" class="ov-link" type="button">Restaurar padrão</button></div>
+  <p id="cjFormError" class="fu-error" role="alert" hidden></p>
+</form>
+
+<section id="cjResults" class="fu-results cj-results" aria-live="polite" aria-busy="true">
+  <div class="ov-hero cj-hero">
+    <article class="ov-card ov-balance">
+      <div class="ov-card-top"><span class="ov-label" id="cjTotalLabel">Você termina com (líquido)</span><span id="cjRateChip" class="ov-chip">—</span></div>
+      <strong id="cjTotal" class="ov-big is-good">—</strong>
+      <small id="cjTotalNote" class="cj-sub">—</small>
+    </article>
+    <article class="ov-card ov-kpi"><span class="ov-label">Total investido</span><strong id="cjInvested">—</strong><small id="cjInvestedNote">—</small></article>
+    <article class="ov-card ov-kpi ov-wealth"><span class="ov-label">Juros ganhos (líquidos)</span><strong id="cjGain">—</strong><small id="cjGainNote">—</small></article>
+    <article class="ov-card ov-kpi ov-out"><span class="ov-label">Imposto no resgate</span><strong id="cjTaxValue">—</strong><small id="cjTaxNote">—</small></article>
+  </div>
+
+  <article class="ov-card">
+    <div class="ov-card-head"><h3>Crescimento do dinheiro</h3><span class="ov-keys"><i class="cj-k-net"></i>Líquido <i class="cj-k-inv"></i>Investido</span></div>
+    <div id="cjChart" class="fu-chart cj-chart"></div>
+  </article>
+
+  <article class="ov-card">
+    <div class="ov-card-head"><h3>Ano a ano</h3><span id="cjTableNote" class="ov-pill">—</span></div>
+    <div class="fu-table-wrap"><table class="fu-table cj-table"><caption class="fu-sr">Evolução ano a ano</caption><thead><tr><th scope="col">Ano</th><th scope="col">Investido</th><th scope="col">Juros (líq.)</th><th scope="col">Imposto</th><th scope="col">Total líquido</th></tr></thead><tbody id="cjRows"></tbody></table></div>
+  </article>
+  <div id="cjNotes" class="fu-warnings"></div>
+</section>
+
+<p class="fu-foot">É uma simulação com taxa constante, não uma promessa de rendimento. O resultado líquido desconta o IR da renda fixa pela idade de cada aporte (22,5% até 180 dias, 20% até 360, 17,5% até 720 e 15% depois).</p>

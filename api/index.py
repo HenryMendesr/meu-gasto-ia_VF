@@ -216,6 +216,13 @@ def future_projection(request:Request,mode:str='average',salary_raise:float=0,sa
     try:return {'ok':True,**future.project(uid,mode,salary_raise,inflation,salary_raise_from,surplus_rate)}
     except (ValueError,TypeError) as exc:return json_error(400,str(exc))
 
+@fastapi_app.post('/api/calculator')
+async def interest_calculator(request:Request):
+    uid=protected(request)
+    if isinstance(uid,JSONResponse):return uid
+    try:return {'ok':True,**future.calculator(await request.json())}
+    except (ValueError,TypeError) as exc:return json_error(400,str(exc))
+
 @fastapi_app.get('/api/account/status')
 def account_status(request:Request):
     uid=protected(request)
