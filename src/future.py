@@ -114,6 +114,21 @@ def tax_rate(days: int) -> float:
     return .15
 
 
+# IOF sobre o rendimento resgatado antes de 30 dias (percentual por dia de aplicação, 1 a 29).
+IOF = [96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3]
+
+
+def iof_rate(days: int) -> float:
+    return IOF[days - 1] / 100 if 1 <= days <= len(IOF) else 0.0
+
+
+def redemption_tax(gain: float, days: int) -> float:
+    """IOF e IR cobrados sobre o rendimento se resgatar com ``days`` dias de aplicação."""
+    gain = max(0.0, gain)
+    iof = gain * iof_rate(days)
+    return iof + (gain - iof) * tax_rate(days)
+
+
 def rate_label(item: dict) -> str:
     rate = item.get('contracted_rate') or 0
     kind_name = item.get('profitability_type')
@@ -127,9 +142,9 @@ def rate_label(item: dict) -> str:
 def fixed_income(store: dict, today: date, months: list[str]) -> dict:
     """Valor de cada renda fixa ao fim de cada mês, com a taxa que o app já guardou."""
     ends = [month_end(month) for month in months]
-    monthly = [0.0] * len(months)
+    monthly, monthly_net = [0.0] * len(months), [0.0] * len(months)
     items, skipped, cdi_rates, ipca_rates = [], [], set(), set()
-    gross = net = 0.0
+    gross = net = tax_now = tax_end = 0.0
     for raw in store.get('investments', []):
         if raw.get('type') != 'Renda fixa':
             continue
@@ -149,70 +164,122 @@ def fixed_income(store: dict, today: date, months: list[str]) -> dict:
         if raw.get('profitability_type') == 'IPCA + taxa':
             ipca_rates.add(raw['ipca_rate'])
         now = investments.fixed_state(raw, today)
-        values = [investments.fixed_state(raw, end)['value'] for end in ends]
-        previous = now['value']
-        for index, value in enumerate(values):
-            monthly[index] += value - previous
-            previous = value
-        end_state = investments.fixed_state(raw, ends[-1])
+        states = [investments.fixed_state(raw, end) for end in ends]
+        end_state = states[-1]
         exempt = bool(EXEMPT_NAME.search(fold(name)))
         start = date.fromisoformat(raw['application_date'])
         maturity = raw.get('maturity_date')
 
         def owed(position: dict, day: date) -> float:
-            # O imposto incide no resgate; depois do vencimento o prazo para de contar.
+            # Os impostos incidem no resgate; depois do vencimento o prazo para de contar.
             if exempt:
                 return 0.0
             if maturity:
                 day = min(day, date.fromisoformat(maturity))
-            return max(0.0, position['value'] - position['principal']) * tax_rate(max(0, (day - start).days))
+            return redemption_tax(position['value'] - position['principal'], max(0, (day - start).days))
+
+        net_now = now['value'] - owed(now, today)
+        previous_gross, previous_net = now['value'], net_now
+        for index, (state, end) in enumerate(zip(states, ends)):
+            net_value = state['value'] - owed(state, end)
+            monthly[index] += state['value'] - previous_gross
+            monthly_net[index] += net_value - previous_net
+            previous_gross, previous_net = state['value'], net_value
+        tax_now += owed(now, today)
+        tax_end += owed(end_state, ends[-1])
 
         yield_gross = end_state['value'] - now['value']
-        # A alíquota cai com o tempo, mas o líquido nunca é mostrado acima do bruto.
-        yield_net = min(yield_gross, yield_gross - (owed(end_state, ends[-1]) - owed(now, today)))
+        yield_net = (end_state['value'] - owed(end_state, ends[-1])) - net_now
         gross += yield_gross
         net += yield_net
         items.append({
             'id': raw['id'], 'name': name, 'institution': raw.get('institution', ''), 'rate': rate_label(raw),
             'value_now': round(now['value'], 2), 'value_end': round(end_state['value'], 2),
+            'net_now': round(net_now, 2), 'net_end': round(end_state['value'] - owed(end_state, ends[-1]), 2),
             'yield_gross': round(yield_gross, 2), 'yield_net': round(yield_net, 2),
-            'tax_note': 'isento (nome indica LCI, LCA ou incentivada)' if exempt else 'IR regressivo (15% a 22,5%)',
+            'tax_note': 'isento (nome indica LCI, LCA ou incentivada)' if exempt else 'IR regressivo (15% a 22,5%) e IOF até 30 dias, descontados no resgate',
             'maturity_date': maturity,
             'matured': bool(maturity and maturity <= today.isoformat()),
             'matures_in_horizon': bool(maturity and today.isoformat() < maturity <= ends[-1].isoformat()),
         })
-    return {'items': items, 'skipped': skipped, 'monthly': monthly, 'gross': gross, 'net': net,
+    return {'items': items, 'skipped': skipped, 'monthly': monthly, 'monthly_net': monthly_net, 'gross': gross, 'net': net,
+            'tax_now': tax_now, 'tax_end': tax_end,
             'cdi_rates': sorted(cdi_rates), 'ipca_rates': sorted(ipca_rates)}
 
 
+# ------------------------------------------------------ rendimento da sobra
+def cdi_annual(cdi: float, percent: float) -> float:
+    """Taxa anual de ``percent``% do CDI, pela mesma regra de ``investments.fixed_annual_rate``."""
+    daily = math.expm1(math.log1p(cdi / 100) / 252)
+    return math.expm1(252 * math.log1p(daily * percent / 100))
+
+
+class Surplus:
+    """A sobra de cada mês é aplicada no último dia do mês e rende juros compostos pelo calendário.
+
+    Cada aplicação paga IOF e IR regressivo pela própria idade. Mês no vermelho resgata da carteira da
+    sobra, na mesma proporção de todas as aplicações, até ela acabar."""
+
+    def __init__(self, annual: float, today: date):
+        self.annual, self.last, self.lots = annual, today, []
+
+    def value(self, lot: list, day: date) -> float:
+        return lot[0] * (1 + self.annual) ** (max(0, (day - lot[1]).days) / 365)
+
+    def owed(self, lot: list, day: date) -> float:
+        return redemption_tax(self.value(lot, day) - lot[0], max(0, (day - lot[1]).days))
+
+    def accrue(self, day: date) -> tuple[float, float]:
+        gross = net = 0.0
+        for lot in self.lots:
+            before, after = self.value(lot, self.last), self.value(lot, day)
+            gross += after - before
+            net += (after - self.owed(lot, day)) - (before - self.owed(lot, self.last))
+        self.last = day
+        return gross, net
+
+    def apply(self, amount: float, day: date) -> None:
+        if amount > 0:
+            self.lots.append([amount, day])
+        elif amount < 0 and self.lots:
+            total = sum(self.value(lot, day) for lot in self.lots)
+            scale = max(0.0, 1 - -amount / total) if total > 0 else 0.0
+            for lot in self.lots:
+                lot[0] *= scale
+
+    def balance(self, day: date) -> float:
+        return sum(self.value(lot, day) for lot in self.lots)
+
+
 # --------------------------------------------------------------- projeção
-def options(mode, salary_raise, inflation, raise_from, horizon: list[str]) -> dict:
+def options(mode, salary_raise, inflation, raise_from, horizon: list[str], surplus_rate=100) -> dict:
     if mode not in MODES:
         raise ValueError('Escolha média do ano ou mês a mês')
 
-    def percent(value, label):
+    def percent(value, label, maximum=100):
         try:
             number = float(value or 0)
         except (TypeError, ValueError) as exc:
             raise ValueError(f'{label} inválido') from exc
-        if not math.isfinite(number) or not 0 <= number <= 100:
-            raise ValueError(f'{label} deve ficar entre 0% e 100%')
+        if not math.isfinite(number) or not 0 <= number <= maximum:
+            raise ValueError(f'{label} deve ficar entre 0% e {maximum}%')
         return number
 
     start = str(raise_from or horizon[0])
     if start not in horizon:
         raise ValueError('O mês do aumento precisa estar nos próximos 12 meses')
     return {'mode': mode, 'salary_raise': percent(salary_raise, 'Aumento do salário'),
-            'inflation': percent(inflation, 'Reajuste dos gastos'), 'raise_from': start}
+            'inflation': percent(inflation, 'Reajuste dos gastos'), 'raise_from': start,
+            'surplus_rate': percent(100 if surplus_rate is None else surplus_rate, 'Rendimento da sobra', 200)}
 
 
-def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_from='') -> dict:
+def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_from='', surplus_rate=100) -> dict:
     recurring.process_due(user_id)
     today = investments.investment_today()
     current = today.isoformat()[:7]
     horizon = [shift(current, step) for step in range(1, HORIZON + 1)]
     window = [shift(current, step) for step in range(-WINDOW, 0)]
-    setting = options(mode, salary_raise, inflation, raise_from, horizon)
+    setting = options(mode, salary_raise, inflation, raise_from, horizon, surplus_rate)
 
     store = investments.load_store(user_id)
     prefs = store.get('preferences', {})
@@ -242,8 +309,13 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
     held_variable = round(sum(item['current_value'] for item in summary_items if item['type'] != 'Renda fixa'), 2)
     fixed_now = round(sum(item['current_value'] for item in summary_items if item['type'] == 'Renda fixa'), 2)
     cash = round(store.get('cash_balance', 0), 2)
-    wealth_start = round(fixed_now + held_variable + cash, 2)
-    cumulative_balance = cumulative_yield = 0.0
+    # O patrimônio já desconta o que seria pago de IOF e IR se tudo fosse resgatado.
+    wealth_start = round(fixed_now - wealth_state['tax_now'] + held_variable + cash, 2)
+    cumulative_balance = cumulative_yield = cumulative_net = cumulative_fixed = cumulative_surplus = 0.0
+    cdi_reference = min(wealth_state['cdi_rates']) if wealth_state['cdi_rates'] else None
+    surplus_annual = cdi_annual(cdi_reference, setting['surplus_rate']) if cdi_reference is not None and setting['surplus_rate'] > 0 else None
+    pool = Surplus(surplus_annual, today) if surplus_annual else None
+    ends = [month_end(month) for month in horizon]
     totals = dict.fromkeys(KINDS, 0.0)
     income_total = 0.0
 
@@ -280,17 +352,28 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
         income = round(income, 2)
 
         balance = round(income - spent, 2)
-        gained = round(wealth_state['monthly'][step - 1], 2)
+        fixed_gain = round(wealth_state['monthly'][step - 1], 2)
+        surplus_gain = surplus_net_gain = 0.0
+        if pool:
+            gross_part, net_part = pool.accrue(ends[step - 1])
+            surplus_gain, surplus_net_gain = round(gross_part, 2), round(net_part, 2)
+            pool.apply(balance, ends[step - 1])
+        gained = round(fixed_gain + surplus_gain, 2)
+        gained_net = round(wealth_state['monthly_net'][step - 1] + surplus_net_gain, 2)
         cumulative_balance = round(cumulative_balance + balance, 2)
-        cumulative_yield = round(cumulative_yield + gained, 2)
+        cumulative_fixed = round(cumulative_fixed + fixed_gain, 2)
+        cumulative_surplus = round(cumulative_surplus + surplus_gain, 2)
+        cumulative_yield = round(cumulative_fixed + cumulative_surplus, 2)
+        cumulative_net = round(cumulative_net + gained_net, 2)
         income_total += income
         for group in KINDS:
             totals[group] += values[group]
         result_months.append({
             'month': month, 'income': income, 'income_source': source,
-            'expenses': {**values, 'total': spent}, 'balance': balance, 'yield': gained,
+            'expenses': {**values, 'total': spent}, 'balance': balance, 'yield': gained, 'yield_net': gained_net, 'yield_fixed': fixed_gain, 'yield_surplus': surplus_gain,
+            'surplus_balance': round(pool.balance(ends[step - 1]), 2) if pool else 0.0,
             'accumulated_balance': cumulative_balance,
-            'wealth': round(wealth_start + cumulative_balance + cumulative_yield, 2),
+            'wealth': round(wealth_start + cumulative_balance + cumulative_net, 2),
         })
     expenses_total = round(sum(totals.values()), 2)
     income_total = round(income_total, 2)
@@ -323,6 +406,12 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
     if wealth_state['ipca_rates']:
         rates = ' e '.join(f'{rate:g}%' for rate in wealth_state['ipca_rates'])
         warnings.append({'code': 'ipca_constant', 'text': f'O IPCA fica em {rates} ao ano, como salvo no investimento.'})
+    if pool and cumulative_surplus:
+        percent_text = f'{setting["surplus_rate"]:g}'.replace('.', ',')
+        annual_text = f'{surplus_annual * 100:.2f}'.replace('.', ',')
+        warnings.append({'code': 'surplus_yield', 'text': f'A sobra de cada mês é aplicada no fim do mês e rende {percent_text}% do CDI ({annual_text}% ao ano), com IR e IOF no resgate. Mude ou desligue em Ajustes.'})
+    elif setting['surplus_rate'] > 0 and cdi_reference is None and any(item['balance'] > 0 for item in result_months):
+        warnings.append({'code': 'surplus_no_cdi', 'text': 'A sobra fica parada: nenhuma renda fixa tem CDI de referência para calcular o rendimento dela.'})
     if held_variable > 0:
         warnings.append({'code': 'variable_flat', 'text': 'Ações, fundos imobiliários, ETFs e criptomoedas ficam no valor atual, sem projetar preço.'})
 
@@ -334,7 +423,10 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
         'months': result_months,
         'totals': {'income': income_total, 'expenses': {**{group: round(totals[group], 2) for group in KINDS}, 'total': expenses_total},
                    'balance': round(income_total - expenses_total, 2), 'yield_gross': cumulative_yield,
-                   'yield_net': round(min(wealth_state['net'], cumulative_yield), 2), 'wealth_start': wealth_start,
+                   'yield_fixed': cumulative_fixed, 'yield_surplus': cumulative_surplus,
+                   'yield_net': cumulative_net, 'tax_on_yield': round(cumulative_yield - cumulative_net, 2),
+                   'tax_now': round(wealth_state['tax_now'], 2),
+                   'surplus_end': result_months[-1]['surplus_balance'], 'wealth_start': wealth_start,
                    'wealth_end': result_months[-1]['wealth'], 'held_variable': held_variable},
         'monthly_average': {'income': round(income_total / HORIZON, 2), 'expenses': round(expenses_total / HORIZON, 2),
                             'balance': round((income_total - expenses_total) / HORIZON, 2)},

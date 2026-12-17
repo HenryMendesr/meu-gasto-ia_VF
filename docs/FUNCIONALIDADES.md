@@ -227,5 +227,7 @@ Aba que projeta os próximos 12 meses (`GET /api/future`, cálculo em `src/futur
 - **Parcelas no cartão:** vale o maior entre as parcelas já assumidas e a média do histórico.
 - **Renda:** salário programado, se houver; senão a renda informada do mês; senão a média dos meses com renda.
 - **Ajustes opcionais:** aumento de salário (% e mês de início) e reajuste anual dos gastos. Ficam salvos no navegador.
-- **Renda fixa:** rendimento mês a mês com a taxa de CDI/IPCA salva em cada investimento, parando no vencimento. Mostra bruto e líquido estimado (IR regressivo; LCI, LCA e incentivadas isentas). Saldo manual e itens sem taxa de referência ficam fora e aparecem listados. Renda variável fica no valor atual.
+- **Renda fixa:** rendimento mês a mês com juros compostos, pela taxa de CDI/IPCA salva em cada investimento, parando no vencimento. Saldo manual e itens sem taxa de referência ficam fora e aparecem listados. Renda variável fica no valor atual.
+- **Sobra que rende:** a sobra de cada mês é aplicada no último dia do mês e rende o percentual do CDI escolhido em Ajustes (padrão 100%, 0 deixa parada), usando o menor CDI salvo nas aplicações. Mês no vermelho resgata da carteira da sobra.
+- **Imposto no resgate:** rendimentos e patrimônio aparecem líquidos, como se tudo fosse resgatado: IR regressivo pela idade de cada aplicação (22,5% a 15%) e IOF nos primeiros 30 dias. LCI, LCA e incentivadas (pelo nome) são isentas. O bruto aparece ao lado.
 - **Avisos fixos:** é projeção com base no último ano e o CDI é mantido constante.

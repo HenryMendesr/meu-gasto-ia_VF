@@ -203,7 +203,7 @@ class FutureTests(unittest.TestCase):
     def test_cdi_yield_uses_the_saved_rate_and_matches_an_independent_calculation(self):
         self.steady_year()
         self.fixed_income()
-        result = future.project()
+        result = future.project(surplus_rate=0)
         annual = annual_cdi(110, 12)
         now = 10000 * (1 + annual) ** ((TODAY - date(2026, 6, 17)).days / 365)
         end = 10000 * (1 + annual) ** ((date(2027, 12, 31) - date(2026, 6, 17)).days / 365)
@@ -211,16 +211,89 @@ class FutureTests(unittest.TestCase):
         self.assertAlmostEqual(now, item['value_now'], places=1)
         self.assertAlmostEqual(end, item['value_end'], places=1)
         self.assertAlmostEqual(end - now, result['totals']['yield_gross'], delta=0.1)
-        # IR regressivo: hoje 183 dias (20%), no fim 562 dias (17,5%)
+        # IR regressivo no resgate: hoje 183 dias (20%), no fim 562 dias (17,5%)
         tax_end, tax_now = (end - 10000) * .175, (now - 10000) * .20
         self.assertAlmostEqual(end - now - (tax_end - tax_now), item['yield_net'], delta=0.1)
-        self.assertLessEqual(item['yield_net'], item['yield_gross'])
+        self.assertAlmostEqual(now - tax_now, item['net_now'], delta=0.1)
+        self.assertAlmostEqual(end - tax_end, item['net_end'], delta=0.1)
         self.assertEqual('110% do CDI', item['rate'])
-        self.assertAlmostEqual(now + 80000, result['totals']['wealth_start'], delta=0.1)   # caixa 90.000 - 10.000 aplicados
-        self.assertEqual(result['totals']['wealth_start'] + result['totals']['balance'] + result['totals']['yield_gross'],
-                         result['totals']['wealth_end'])
+        # patrimônio líquido de resgate: caixa 90.000 - 10.000 aplicados + valor da aplicação depois do IR
+        self.assertAlmostEqual(now - tax_now + 80000, result['totals']['wealth_start'], delta=0.1)
+        self.assertAlmostEqual(end - tax_end + 80000 + result['totals']['balance'], result['totals']['wealth_end'], delta=0.2)
+        self.assertAlmostEqual(result['totals']['wealth_start'] + result['totals']['balance'] + result['totals']['yield_net'],
+                               result['totals']['wealth_end'], delta=0.02)
+        self.assertAlmostEqual(result['totals']['yield_gross'] - result['totals']['yield_net'], result['totals']['tax_on_yield'], delta=0.01)
         self.assertIn('cdi_constant', [w['code'] for w in result['warnings']])
         self.assertEqual(12, len([m for m in result['months'] if m['yield'] > 0]))
+
+    def test_surplus_compounds_at_the_cdi_with_regressive_tax(self):
+        self.steady_year()
+        self.fixed_income()
+        result = future.project()
+        ends = [future.month_end(month) for month in HORIZON]
+        gross = net = 0.0
+        for end in ends[:-1]:                       # 4.000 aplicados no fim de cada mês, rendendo até dez/2027
+            days = (ends[-1] - end).days
+            gain = 4000 * (1.12 ** (days / 365) - 1)
+            gross += gain
+            net += gain * (1 - future.tax_rate(days))
+        self.assertAlmostEqual(gross, result['totals']['yield_surplus'], delta=0.2)
+        self.assertAlmostEqual(0, result['months'][0]['yield_surplus'])          # a sobra de jan só rende a partir de fev
+        self.assertAlmostEqual(4000 * 12 + gross, result['totals']['surplus_end'], delta=0.2)
+        fixed = future.project(surplus_rate=0)['totals']
+        self.assertAlmostEqual(fixed['yield_gross'] + gross, result['totals']['yield_gross'], delta=0.3)
+        self.assertAlmostEqual(result['totals']['yield_fixed'], fixed['yield_gross'], delta=0.01)
+        self.assertAlmostEqual(fixed['yield_net'] + net, result['totals']['yield_net'], delta=0.3)
+        self.assertAlmostEqual(result['totals']['wealth_start'] + result['totals']['balance'] + result['totals']['yield_net'],
+                               result['totals']['wealth_end'], delta=0.02)
+        self.assertEqual(result['totals']['yield_gross'], round(sum(month['yield'] for month in result['months']), 2))
+        self.assertAlmostEqual(result['totals']['yield_net'], sum(month['yield_net'] for month in result['months']), delta=0.05)
+        self.assertIn('surplus_yield', [w['code'] for w in result['warnings']])
+
+    def test_surplus_rate_scales_zero_turns_off_and_needs_a_cdi_reference(self):
+        self.steady_year()
+        self.fixed_income()
+        full, half, off = (future.project(surplus_rate=rate)['totals']['yield_surplus'] for rate in (100, 50, 0))
+        self.assertEqual(0, off)
+        self.assertTrue(half < full * .6 and half > full * .4, (half, full))
+        self.assertEqual(100, future.project()['settings']['surplus_rate'])
+        for bad in (-1, 201, 'x', float('inf')):
+            with self.assertRaises(ValueError, msg=str(bad)):
+                future.project(surplus_rate=bad)
+        other = future.project(surplus_rate=110)
+        self.assertGreater(other['totals']['yield_surplus'], full)
+
+    def test_surplus_without_a_cdi_reference_stays_idle_and_says_so(self):
+        self.steady_year()
+        self.fixed_income(name='CDB sem CDI', cdi_rate=None)
+        result = future.project()
+        self.assertEqual(0, result['totals']['yield_surplus'])
+        self.assertIn('surplus_no_cdi', [w['code'] for w in result['warnings']])
+
+    def test_deficit_months_never_earn_on_the_surplus(self):
+        self.steady_year(amount=1000, income=800)
+        self.fixed_income()
+        result = future.project()
+        self.assertEqual(0, result['totals']['yield_surplus'])
+        self.assertEqual(0, result['totals']['surplus_end'])
+
+    def test_withdrawal_takes_the_same_share_of_every_lot(self):
+        pool = future.Surplus(.12, date(2026, 12, 31))
+        pool.apply(1000, date(2026, 12, 31))
+        pool.apply(1000, date(2027, 1, 31))
+        before = pool.balance(date(2027, 2, 28))
+        pool.apply(-before / 2, date(2027, 2, 28))
+        self.assertAlmostEqual(before / 2, pool.balance(date(2027, 2, 28)), places=6)
+        pool.apply(-before * 10, date(2027, 2, 28))
+        self.assertEqual(0, pool.balance(date(2027, 2, 28)))
+
+    def test_redemption_tax_adds_iof_in_the_first_thirty_days(self):
+        self.assertEqual(0.0, future.redemption_tax(0, 10))
+        self.assertAlmostEqual(100 * .96 + (100 - 96) * .225, future.redemption_tax(100, 1))
+        self.assertAlmostEqual(100 * .30 + 70 * .225, future.redemption_tax(100, 21))
+        self.assertAlmostEqual(100 * .225, future.redemption_tax(100, 30))
+        self.assertAlmostEqual(100 * .15, future.redemption_tax(100, 800))
+        self.assertEqual(0.0, future.redemption_tax(-50, 5))
 
     def test_lci_by_name_is_tax_exempt(self):
         self.steady_year()

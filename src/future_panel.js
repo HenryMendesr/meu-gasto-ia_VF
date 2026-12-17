@@ -1,7 +1,7 @@
 // Futuro: projeção dos próximos 12 meses. O cálculo é feito no servidor (/api/future);
 // aqui só ficam os ajustes, os gráficos e os textos.
 const FU_STORAGE='futuro.ajustes.v1';
-const FU_DEFAULTS={mode:'average',raise:'',raiseFrom:'',inflation:''};
+const FU_DEFAULTS={mode:'average',raise:'',raiseFrom:'',inflation:'',surplus:'100'};
 const fuState={settings:{...FU_DEFAULTS},data:null,stale:true,seq:0,controller:null,timer:0};
 const fuPanel=document.querySelector('#futurePanel');
 const fuEl=id=>document.getElementById(id);
@@ -19,15 +19,15 @@ const fuPlural=(count,one,many)=>`${count} ${count===1?one:many}`;
 function fuLoadSettings(){
   try{
     const saved=JSON.parse(localStorage.getItem(FU_STORAGE)||'null');
-    if(saved&&typeof saved==='object')fuState.settings={mode:saved.mode==='same_month'?'same_month':'average',raise:String(saved.raise??''),raiseFrom:String(saved.raiseFrom??''),inflation:String(saved.inflation??'')};
+    if(saved&&typeof saved==='object')fuState.settings={mode:saved.mode==='same_month'?'same_month':'average',raise:String(saved.raise??''),raiseFrom:String(saved.raiseFrom??''),inflation:String(saved.inflation??''),surplus:String(saved.surplus??'100')};
   }catch(error){}
 }
 function fuSaveSettings(){try{localStorage.setItem(FU_STORAGE,JSON.stringify(fuState.settings))}catch(error){}}
-function fuPercent(text,label){
+function fuPercent(text,label,maximum=100,empty=0){
   const raw=String(text??'').trim().replace('%','').replace(',','.');
-  if(!raw)return {value:0};
+  if(!raw)return {value:empty};
   const value=Number(raw);
-  if(!Number.isFinite(value)||value<0||value>100)return {error:`${label}: informe um número entre 0 e 100.`};
+  if(!Number.isFinite(value)||value<0||value>maximum)return {error:`${label}: informe um número entre 0 e ${maximum}.`};
   return {value};
 }
 function fuFormError(message,retry){
@@ -39,11 +39,12 @@ function fuFormError(message,retry){
   if(retry){const button=document.createElement('button');button.type='button';button.className='ov-link';button.dataset.fuRetry='1';button.textContent=' Tentar de novo';box.append(button)}
 }
 function fuSyncControls(){
-  const {mode,raise,raiseFrom,inflation}=fuState.settings;
+  const {mode,raise,raiseFrom,inflation,surplus}=fuState.settings;
   document.querySelectorAll('[data-fu-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.fuMode===mode)));
   fuEl('fuModeHint').textContent=mode==='same_month'?'Cada mês repete o mesmo mês dos últimos 12 meses (julho de 2027 usa julho de 2026).':'Cada mês recebe a média mensal dos últimos 12 meses fechados.';
   if(document.activeElement!==fuEl('fuRaise'))fuEl('fuRaise').value=raise;
   if(document.activeElement!==fuEl('fuInflation'))fuEl('fuInflation').value=inflation;
+  if(document.activeElement!==fuEl('fuSurplus'))fuEl('fuSurplus').value=surplus;
   const select=fuEl('fuRaiseFrom');
   if(raiseFrom&&[...select.options].some(option=>option.value===raiseFrom))select.value=raiseFrom;
 }
@@ -54,10 +55,10 @@ function fuFillMonths(months,selected){
   select.disabled=false;
 }
 function fuQuery(){
-  const {mode,raise,raiseFrom,inflation}=fuState.settings;
-  const salary=fuPercent(raise,'Aumento de salário'),prices=fuPercent(inflation,'Reajuste dos gastos');
-  if(salary.error||prices.error)return {error:salary.error||prices.error};
-  const params=new URLSearchParams({mode,salary_raise:String(salary.value),inflation:String(prices.value)});
+  const {mode,raise,raiseFrom,inflation,surplus}=fuState.settings;
+  const salary=fuPercent(raise,'Aumento de salário'),prices=fuPercent(inflation,'Reajuste dos gastos'),idle=fuPercent(surplus,'Rendimento da sobra',200,100);
+  if(salary.error||prices.error||idle.error)return {error:salary.error||prices.error||idle.error};
+  const params=new URLSearchParams({mode,salary_raise:String(salary.value),inflation:String(prices.value),surplus_rate:String(idle.value)});
   const horizon=fuState.data?.months.some(item=>item.month===raiseFrom);
   if(salary.value>0&&raiseFrom&&horizon)params.set('salary_raise_from',raiseFrom);
   return {params};
@@ -154,10 +155,11 @@ function fuRenderSummary(data){
   fuEl('fuExpenses').textContent=fuBrl(spent);
   const pastText=last.expense_months?` · últimos 12 meses: ${fuBrl(last.expenses)}${last.expense_months<12?` (${fuPlural(last.expense_months,'mês','meses')})`:''}`:'';
   fuEl('fuExpensesNote').textContent=`${fuBrl(average.expenses)} por mês${pastText}`;
-  fuEl('fuYield').textContent=fuSigned(totals.yield_gross);
-  fuEl('fuYieldNote').textContent=data.investments.length?`Líquido estimado: ${fuBrl(totals.yield_net)} depois do IR`:'Nenhuma renda fixa com taxa para projetar';
+  fuEl('fuYield').textContent=fuSigned(totals.yield_net);
+  fuEl('fuYield').title=`Renda fixa ${fuBrl(totals.yield_fixed)} + sobra aplicada ${fuBrl(totals.yield_surplus)} (valores brutos)`;
+  fuEl('fuYieldNote').textContent=totals.yield_gross>0?`Bruto ${fuBrl(totals.yield_gross)} menos ${fuBrl(totals.tax_on_yield)} de IR e IOF no resgate`:'Nenhuma renda fixa com taxa para projetar';
   const wealthDelta=totals.wealth_end-totals.wealth_start;
-  const pill=fuEl('fuWealthNote');pill.textContent=`${fuSigned(wealthDelta)} no ano`;pill.className='ov-pill '+(wealthDelta>=0?'is-good':'is-bad');
+  const pill=fuEl('fuWealthNote');pill.textContent=`${fuSigned(wealthDelta)} no ano`;pill.title='Valor que sobraria se você resgatasse tudo, já descontados IR e IOF';pill.className='ov-pill '+(wealthDelta>=0?'is-good':'is-bad');
 }
 function fuRenderSpend(data){
   const {expenses}=data.totals,total=expenses.total;
@@ -171,16 +173,16 @@ function fuRenderInvest(data){
   const end=fuMonthShort(data.months[data.months.length-1].month);
   const items=data.investments.map(item=>{
     const tag=item.matured?'<span class="fu-tag">já venceu</span>':item.matures_in_horizon?`<span class="fu-tag">vence em ${esc(fuDay(item.maturity_date))}</span>`:'';
-    return `<article class="fu-inv"><div class="fu-inv-top"><strong>${esc(item.name)}${tag}</strong><span>${esc([item.institution,item.rate].filter(Boolean).join(' · '))}</span></div><dl><div><dt>Hoje</dt><dd>${esc(fuBrl(item.value_now))}</dd></div><div><dt>Em ${esc(end)}</dt><dd>${esc(fuBrl(item.value_end))}</dd></div><div><dt>Rende (bruto)</dt><dd class="is-good">${esc(fuSigned(item.yield_gross))}</dd></div><div><dt>Líquido estimado</dt><dd>${esc(fuSigned(item.yield_net))}</dd></div></dl><small>${esc(item.tax_note||'')}</small></article>`}).join('');
+    return `<article class="fu-inv"><div class="fu-inv-top"><strong>${esc(item.name)}${tag}</strong><span>${esc([item.institution,item.rate].filter(Boolean).join(' · '))}</span></div><dl><div><dt>Hoje</dt><dd>${esc(fuBrl(item.value_now))}</dd></div><div><dt>Em ${esc(end)}</dt><dd>${esc(fuBrl(item.value_end))}</dd></div><div><dt>Rende (bruto)</dt><dd class="is-good">${esc(fuSigned(item.yield_gross))}</dd></div><div><dt>Rende (líquido)</dt><dd>${esc(fuSigned(item.yield_net))}</dd></div></dl><small>Resgatando em ${esc(end)}: ${esc(fuBrl(item.net_end))} depois dos impostos. ${esc(item.tax_note||'')}</small></article>`}).join('');
   const skipped=data.skipped_investments.map(item=>`<article class="fu-inv is-skipped"><div class="fu-inv-top"><strong>${esc(item.name)}<span class="fu-tag">fora da projeção</span></strong></div><small>${esc(item.reason)}</small></article>`).join('');
   fuEl('fuInvest').innerHTML=items||skipped?items+skipped:'<p class="ov-empty">Nenhuma renda fixa cadastrada. Em Investir, cadastre CDB, LCI ou Tesouro com a taxa para ver o rendimento projetado.</p>';
 }
 function fuRenderTable(data){
   fuEl('fuTableNote').textContent=data.settings.mode==='same_month'?'mês a mês':'média do ano';
   const row=(item,extra='')=>`<tr class="${item.balance<0?'is-neg':''}${extra}"><td>${esc(item.label)}</td><td>${esc(fuBrl(item.income))}</td><td>${esc(fuBrl(item.expenses))}</td><td>${esc(fuSigned(item.balance))}</td><td>${esc(item.yield?fuSigned(item.yield):'—')}</td><td>${esc(fuBrl(item.wealth))}</td></tr>`;
-  const rows=data.months.map(item=>row({label:fuMonthShort(item.month),income:item.income,expenses:item.expenses.total,balance:item.balance,yield:item.yield,wealth:item.wealth}));
+  const rows=data.months.map(item=>row({label:fuMonthShort(item.month),income:item.income,expenses:item.expenses.total,balance:item.balance,yield:item.yield_net,wealth:item.wealth}));
   const totals=data.totals;
-  fuEl('fuRows').innerHTML=rows.join('')+row({label:'Ano',income:totals.income,expenses:totals.expenses.total,balance:totals.balance,yield:totals.yield_gross,wealth:totals.wealth_end},' fu-total');
+  fuEl('fuRows').innerHTML=rows.join('')+row({label:'Ano',income:totals.income,expenses:totals.expenses.total,balance:totals.balance,yield:totals.yield_net,wealth:totals.wealth_end},' fu-total');
 }
 function fuRenderWarnings(data){
   const severe=new Set(['no_history','very_short_history','no_income','deficit']);
@@ -201,6 +203,7 @@ function fuRender(data){
   fuLoadSettings();fuSyncControls();
   document.querySelectorAll('[data-fu-mode]').forEach(button=>button.addEventListener('click',()=>{fuState.settings.mode=button.dataset.fuMode;fuSaveSettings();fuSyncControls();fuSchedule(0)}));
   fuEl('fuRaise').addEventListener('input',event=>{fuState.settings.raise=event.target.value;fuSaveSettings();fuSchedule()});
+  fuEl('fuSurplus').addEventListener('input',event=>{fuState.settings.surplus=event.target.value;fuSaveSettings();fuSchedule()});
   fuEl('fuInflation').addEventListener('input',event=>{fuState.settings.inflation=event.target.value;fuSaveSettings();fuSchedule()});
   fuEl('fuRaiseFrom').addEventListener('change',event=>{fuState.settings.raiseFrom=event.target.value;fuSaveSettings();if(Number(String(fuState.settings.raise).replace(',','.'))>0)fuSchedule(0)});
   fuEl('fuReset').addEventListener('click',()=>{fuState.settings={...FU_DEFAULTS};fuSaveSettings();fuSyncControls();if(fuState.data)fuFillMonths(fuState.data.months,fuState.data.months[0].month);fuSchedule(0)});

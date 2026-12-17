@@ -27,6 +27,11 @@
     <input id="fuInflation" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="fuInflationHint">
     <small id="fuInflationHint">Opcional. Aplica ao dia a dia e às parcelas variáveis.</small>
   </label>
+  <label class="fu-field">
+    <span class="ov-label">Rendimento da sobra (% do CDI)</span>
+    <input id="fuSurplus" type="text" inputmode="decimal" autocomplete="off" placeholder="100" aria-describedby="fuSurplusHint">
+    <small id="fuSurplusHint">A sobra de cada mês é aplicada e rende juros compostos. 0 deixa a sobra parada.</small>
+  </label>
   <div class="fu-actions"><button id="fuReset" class="ov-link" type="button">Restaurar padrão</button></div>
   <p id="fuFormError" class="fu-error" role="alert" hidden></p>
 </section>
@@ -43,7 +48,7 @@
     </article>
     <article class="ov-card ov-kpi ov-in"><span class="ov-label">Renda do ano</span><strong id="fuIncome">—</strong><small id="fuIncomeNote">—</small></article>
     <article class="ov-card ov-kpi ov-out"><span class="ov-label">Gastos do ano</span><strong id="fuExpenses">—</strong><small id="fuExpensesNote">—</small></article>
-    <article class="ov-card ov-kpi ov-wealth"><span class="ov-label">Rendimento da renda fixa</span><strong id="fuYield">—</strong><small id="fuYieldNote">—</small></article>
+    <article class="ov-card ov-kpi ov-wealth"><span class="ov-label">Rendimentos do ano (líquidos)</span><strong id="fuYield">—</strong><small id="fuYieldNote">—</small></article>
   </div>
 
   <div class="ov-grid ov-grid-2">
@@ -52,7 +57,7 @@
       <div id="fuBars" class="fu-chart"></div>
     </article>
     <article class="ov-card">
-      <div class="ov-card-head"><h3>Patrimônio ao longo do ano</h3><span id="fuWealthNote" class="ov-pill">—</span></div>
+      <div class="ov-card-head"><h3>Patrimônio líquido de IR</h3><span id="fuWealthNote" class="ov-pill">—</span></div>
       <div id="fuWealth" class="fu-chart"></div>
     </article>
   </div>
@@ -70,7 +75,7 @@
 
   <article class="ov-card">
     <div class="ov-card-head"><h3>Mês a mês</h3><span id="fuTableNote" class="ov-pill">—</span></div>
-    <div class="fu-table-wrap"><table class="fu-table"><caption class="fu-sr">Projeção mensal dos próximos 12 meses</caption><thead><tr><th scope="col">Mês</th><th scope="col">Renda</th><th scope="col">Gastos</th><th scope="col">Sobra</th><th scope="col">Rendimento</th><th scope="col">Patrimônio</th></tr></thead><tbody id="fuRows"></tbody></table></div>
+    <div class="fu-table-wrap"><table class="fu-table"><caption class="fu-sr">Projeção mensal dos próximos 12 meses</caption><thead><tr><th scope="col">Mês</th><th scope="col">Renda</th><th scope="col">Gastos</th><th scope="col">Sobra</th><th scope="col">Rendim. líquido</th><th scope="col">Patrimônio</th></tr></thead><tbody id="fuRows"></tbody></table></div>
   </article>
 </section>
 

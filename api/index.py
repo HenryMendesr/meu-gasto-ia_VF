@@ -210,10 +210,10 @@ def balance_insights(request:Request,month:str):
     except ValueError as exc:return json_error(400,str(exc))
 
 @fastapi_app.get('/api/future')
-def future_projection(request:Request,mode:str='average',salary_raise:float=0,salary_raise_from:str='',inflation:float=0):
+def future_projection(request:Request,mode:str='average',salary_raise:float=0,salary_raise_from:str='',inflation:float=0,surplus_rate:float=100):
     uid=protected(request)
     if isinstance(uid,JSONResponse):return uid
-    try:return {'ok':True,**future.project(uid,mode,salary_raise,inflation,salary_raise_from)}
+    try:return {'ok':True,**future.project(uid,mode,salary_raise,inflation,salary_raise_from,surplus_rate)}
     except (ValueError,TypeError) as exc:return json_error(400,str(exc))
 
 @fastapi_app.get('/api/account/status')
