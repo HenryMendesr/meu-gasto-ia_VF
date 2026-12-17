@@ -21,6 +21,28 @@
 .investment-donut-layout{display:flex;align-items:center;gap:24px;margin-top:20px;flex-wrap:wrap}.investment-donut{display:block;width:clamp(160px,18vw,220px);max-width:100%;height:auto;flex:0 0 auto}.investment-donut-legend{list-style:none;padding:0;margin:0;flex:1;min-width:180px}.investment-donut-legend li{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink)}.investment-donut-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}.investment-donut-label{flex:1;min-width:0;overflow-wrap:anywhere}.investment-donut-label small{display:block;margin-top:5px;color:var(--muted);font-size:11px}.investment-donut-legend strong{white-space:nowrap;font-variant-numeric:tabular-nums}.investment-donut-note{font-size:11px;color:var(--muted);line-height:1.6;margin:16px 0 0}
 @media(max-width:480px){.investment-donut-layout{flex-direction:column;gap:12px}.investment-donut{width:190px}.investment-donut-legend{width:100%;min-width:0}}
 
+/* Projeção da renda fixa no formulário */
+.fixed-outlook{grid-column:1/-1;display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fixed-outlook[hidden]{display:none}
+.fixed-outlook[aria-busy="true"] .outlook-table-wrap{opacity:.5}
+.fixed-outlook[data-state="error"] .outlook-summary{color:var(--amber)}
+.outlook-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.outlook-extra{display:grid;gap:4px;color:var(--muted);font-size:12px}
+#outlookExtra{width:96px;max-width:96px}
+.outlook-summary{margin:0;color:var(--ink-2);font-size:13px;line-height:1.5}
+.outlook-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.outlook-table{width:100%;min-width:430px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.outlook-table th,.outlook-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.outlook-table th,.outlook-table td{background:transparent}
+.outlook-table thead th{color:var(--muted);font-size:12px;font-weight:600}
+.outlook-table thead th:first-child{text-align:left}
+.outlook-table tbody th{text-align:left;font-weight:600;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.outlook-table tr.is-main{background:color-mix(in srgb,var(--green) 9%,transparent)}
+.outlook-table tbody tr:last-child th,.outlook-table tbody tr:last-child td{border-bottom:0}
+.outlook-table small{color:var(--muted);font-weight:500}
+.outlook-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
 /* Asset focus: one price, one chart, then the owner's position. */
 .investment-detail-row .asset-detail{padding:20px;background:var(--surface);min-width:0;white-space:normal}
 .ad-card{--ad-accent:var(--green);box-sizing:border-box;min-width:0;width:100%;padding:25px 28px 20px;border:1px solid var(--surface-3);border-radius:18px;background:linear-gradient(145deg,var(--surface-2),var(--surface) 65%);color:var(--ink);white-space:normal;font-size:13px;box-shadow:0 12px 32px color-mix(in srgb,var(--bg) 8%,transparent)}
@@ -1327,7 +1349,13 @@ body .foot{max-width:1240px;margin:40px auto 0;border-top:1px solid var(--line);
     <label class="fixed-field" id="investmentBalanceField" hidden>Saldo de referência (R$)<input name="current_value_manual" type="text" inputmode="decimal" data-investment-money placeholder="0,00" maxlength="18"></label>
     <label class="fixed-field" id="investmentBalanceDateField" hidden>Data do saldo informado<input name="current_value_date" type="date"></label>
     <div id="fixedIncomePreview" class="fixed-field fixed-income-preview" aria-live="polite">Informe o valor, a data e a taxa.</div>
-    <p class="fixed-field fixed-income-note">Estimativa bruta com juros compostos, proporcional aos dias e limitada ao vencimento. Sem impostos ou taxas. CDI e IPCA usam o índice de referência informado.</p>
+    <section id="fixedOutlook" class="fixed-field wide fixed-outlook" aria-live="polite" hidden>
+      <div class="outlook-head"><strong>Quanto rende daqui para frente</strong><label class="outlook-extra">Outro prazo (anos)<input id="outlookExtra" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 7" autocomplete="off"></label></div>
+      <p id="outlookSummary" class="outlook-summary"></p>
+      <div class="outlook-table-wrap"><table class="outlook-table"><caption class="sr-only">Projeção da aplicação por prazo</caption><thead><tr><th scope="col">Prazo</th><th scope="col">Bruto</th><th scope="col">IR e IOF</th><th scope="col">Líquido</th><th scope="col">Ganho líquido</th></tr></thead><tbody id="outlookRows"></tbody></table></div>
+      <p id="outlookNotes" class="outlook-notes"></p>
+    </section>
+    <p class="fixed-field fixed-income-note">O saldo estimado de hoje é bruto, com juros compostos proporcionais aos dias e limitado ao vencimento. CDI e IPCA usam o índice de referência informado. A projeção acima já desconta IR e IOF.</p>
     <div class="image-box fixed-field"><strong>Importar dados de imagem</strong><div class="sub">Confira os dados extraídos antes de salvar.</div><input id="investmentImage" type="file" accept="image/png,image/jpeg,image/webp"><button id="extractInvestmentImage" class="secondary" type="button">Ler imagem</button><textarea id="ocrPreview" readonly hidden aria-label="Texto identificado"></textarea></div>
     <div id="investmentCashPreview" class="investment-cash-preview wide" aria-live="polite"></div>
     <button class="save" type="submit">Salvar investimento</button><div id="investmentFormMessage" class="message" hidden></div>
@@ -1723,7 +1751,7 @@ async function displayPortfolioUpdate(result){const menuId=document.querySelecto
 async function loadInvestments(){if(!canWrite)return;const response=await fetch('/api/investments',{cache:'no-store'}),result=await response.json();if(response.ok)await displayPortfolioUpdate(result)}
 const investmentModal=document.querySelector('#investmentModal'),investmentForm=document.querySelector('#investmentForm');
 function toggleInvestmentFields(){const variable=variableTypes.has(investmentForm.type.value);investmentForm.querySelectorAll('.fixed-field input,.fixed-field select').forEach(input=>input.disabled=variable);investmentForm.querySelectorAll('.variable-field input,.variable-field select').forEach(input=>input.disabled=!variable);document.querySelectorAll('.variable-field').forEach(el=>el.classList.toggle('hidden-field',!variable));document.querySelectorAll('.fixed-field').forEach(el=>el.classList.toggle('hidden-field',variable));['symbol','quantity','average_price','purchase_date'].forEach(name=>investmentForm[name].required=variable);['name','institution','amount_invested','application_date','profitability_type','contracted_rate'].forEach(name=>investmentForm[name].required=!variable);updateFixedIncomePreview();updateInvestmentCashPreview();const existing=(portfolio.investments||[]).find(item=>item.id===investmentForm.id.value),locked=!!(existing&&(existing.operation_corrected||existing.sales?.length||existing.buys?.length>1||existing.incomes?.length));investmentForm.type.disabled=locked;['symbol','quantity','average_price','purchase_date'].forEach(name=>investmentForm.elements[name].readOnly=locked)}
-function openInvestment(item=null){investmentForm.reset();investmentForm.id.value=item?.id||'';document.querySelector('#investmentFormTitle').textContent=item?'Editar investimento':'Novo investimento';if(item)Object.entries(item).forEach(([key,value])=>{if(investmentForm.elements[key]&&value!=null)investmentForm.elements[key].value=['amount_invested','current_value_manual'].includes(key)?moneyText(value):value});investmentForm.elements.quote_provider.value=item?.quote_provider||'auto';investmentForm.elements.auto_tracking.checked=item?.auto_tracking!==false;investmentForm.elements.valuation_mode.value=item?.valuation_mode||(item?.current_value_manual!=null?'balance':'automatic');investmentForm.elements.current_value_date.value=item?.current_value_date||item?.updated_at?.slice(0,10)||localDateValue();document.querySelector('#investmentFormMessage').hidden=true;document.querySelector('#ocrPreview').hidden=true;toggleInvestmentFields();investmentModal.hidden=false;investmentForm.elements.type.focus()}
+function openInvestment(item=null){investmentForm.reset();investmentForm.id.value=item?.id||'';document.querySelector('#investmentFormTitle').textContent=item?'Editar investimento':'Novo investimento';if(item)Object.entries(item).forEach(([key,value])=>{if(investmentForm.elements[key]&&value!=null)investmentForm.elements[key].value=['amount_invested','current_value_manual'].includes(key)?moneyText(value):value});investmentForm.elements.quote_provider.value=item?.quote_provider||'auto';investmentForm.elements.auto_tracking.checked=item?.auto_tracking!==false;investmentForm.elements.valuation_mode.value=item?.valuation_mode||(item?.current_value_manual!=null?'balance':'automatic');investmentForm.elements.current_value_date.value=item?.current_value_date||item?.updated_at?.slice(0,10)||localDateValue();document.querySelector('#investmentFormMessage').hidden=true;document.querySelector('#ocrPreview').hidden=true;document.querySelector('#outlookExtra').value='';toggleInvestmentFields();investmentModal.hidden=false;scheduleOutlook();investmentForm.elements.type.focus()}
 function updateInvestmentCashPreview(){
  const e=investmentForm.elements,preview=document.querySelector('#investmentCashPreview'),existing=(portfolio.investments||[]).find(item=>item.id===e.id.value),balance=portfolio.summary?.cash_balance||0;
  preview.classList.remove('insufficient');
@@ -1734,9 +1762,51 @@ function updateInvestmentCashPreview(){
  preview.classList.toggle('insufficient',after<0);preview.textContent=`Caixa atual: ${brl(balance)} · ${difference<0?'Devolver ao caixa':'Descontar do caixa'}: ${brl(Math.abs(difference))} · Após salvar: ${brl(after)}${after<0?' — Saldo insuficiente. Ajuste o caixa antes de salvar.':''}`;
 }
 investmentForm.addEventListener('input',updateInvestmentCashPreview);investmentForm.addEventListener('change',updateInvestmentCashPreview);
-function closeInvestment(){investmentModal.hidden=true}
+function closeInvestment(){investmentModal.hidden=true;outlookReset()}
 document.querySelector('#newInvestment').addEventListener('click',()=>openInvestment());document.querySelector('#quickNewInvestment').addEventListener('click',()=>openInvestment());document.querySelector('#closeInvestmentModal').addEventListener('click',closeInvestment);investmentModal.addEventListener('click',event=>{if(event.target===investmentModal)closeInvestment()});investmentForm.type.addEventListener('change',toggleInvestmentFields);document.querySelector('#investmentClassFilter').addEventListener('change',renderInvestments);
-investmentForm.addEventListener('submit',async event=>{event.preventDefault();const button=investmentForm.querySelector('button[type="submit"]'),formMessage=document.querySelector('#investmentFormMessage');if(!canWrite){formMessage.textContent=localOnlyMessage();formMessage.className='message error';formMessage.hidden=false;return}button.disabled=true;try{const payload=Object.fromEntries(new FormData(investmentForm));const id=payload.id;delete payload.id;payload.type=investmentForm.elements.type.value;payload.auto_tracking=investmentForm.elements.auto_tracking.checked;['quantity','average_price','current_price','amount_invested','contracted_rate','current_value_manual','cdi_rate','ipca_rate'].forEach(key=>{if(payload[key]!=null&&payload[key]!=='')payload[key]=['amount_invested','current_value_manual'].includes(key)?moneyValue(payload[key]):Number(payload[key].replace(',','.'));else delete payload[key]});const response=await fetch(id?`/api/investments/${id}`:'/api/investments',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível salvar');closeInvestment();await loadInvestments();if(payload.auto_tracking)await updateMarketQuotes(true);showInvestmentMessage(id?'Investimento atualizado.':'Investimento cadastrado.')}catch(error){formMessage.textContent=error.message;formMessage.className='message error';formMessage.hidden=false}finally{button.disabled=false}});
+function investmentFormPayload(){
+ const payload=Object.fromEntries(new FormData(investmentForm));
+ payload.type=investmentForm.elements.type.value;payload.auto_tracking=investmentForm.elements.auto_tracking.checked;
+ ['quantity','average_price','current_price','amount_invested','contracted_rate','current_value_manual','cdi_rate','ipca_rate'].forEach(key=>{if(payload[key]!=null&&payload[key]!=='')payload[key]=['amount_invested','current_value_manual'].includes(key)?moneyValue(payload[key]):Number(payload[key].replace(',','.'));else delete payload[key]});
+ return payload;
+}
+// Projeção da renda fixa (POST /api/investments/outlook): o servidor calcula; aqui só aparece o resultado.
+const outlookState={seq:0,timer:0,controller:null};
+function outlookReset(){clearTimeout(outlookState.timer);outlookState.controller?.abort();outlookState.seq++;document.querySelector('#fixedOutlook').hidden=true}
+function scheduleOutlook(){
+ clearTimeout(outlookState.timer);
+ const e=investmentForm.elements,box=document.querySelector('#fixedOutlook');
+ if(variableTypes.has(e.type.value)||!e.amount_invested.value||!e.application_date.value||!e.contracted_rate.value||e.valuation_mode.value==='manual'){outlookReset();return}
+ outlookState.timer=setTimeout(loadOutlook,450);
+}
+async function loadOutlook(){
+ const e=investmentForm.elements,box=document.querySelector('#fixedOutlook'),summary=document.querySelector('#outlookSummary'),rows=document.querySelector('#outlookRows'),notes=document.querySelector('#outlookNotes');
+ const payload=investmentFormPayload(),extra=Number(String(document.querySelector('#outlookExtra').value).trim());
+ delete payload.id;
+ if(Number.isInteger(extra)&&extra>=1&&extra<=50)payload.outlook_years=[...new Set([1,3,5,10,extra])];
+ const seq=++outlookState.seq;outlookState.controller?.abort();const controller=outlookState.controller=new AbortController();
+ box.hidden=false;box.setAttribute('aria-busy','true');
+ try{
+  const response=await fetch('/api/investments/outlook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
+  if(response.status===401){location.href='/login';return}
+  const result=await response.json().catch(()=>({}));
+  if(seq!==outlookState.seq)return;
+  if(!response.ok||!result.ok)throw Error(result.error||'Não foi possível projetar.');
+  if(result.cdi_source&&!e.cdi_rate.value){e.cdi_rate.value=String(result.cdi_rate).replace('.',',');updateFixedIncomePreview()}
+  const index=result.rows.find(row=>row.years===5)||result.rows[result.rows.length-1];
+  const cdi=result.cdi_rate!=null&&e.profitability_type.value==='CDI'?` CDI usado: ${Number(result.cdi_rate).toLocaleString('pt-BR')}% ao ano${result.cdi_source?' (de hoje, Banco Central)':''}.`:'';
+  summary.textContent=`Rende ${Number(result.annual_rate).toLocaleString('pt-BR',{maximumFractionDigits:2})}% ao ano (${Number(result.monthly_rate).toLocaleString('pt-BR',{maximumFractionDigits:2})}% ao mês).${cdi} Em ${index.years} anos, ${brl(result.principal)} viram ${brl(index.net)} líquidos.`;
+  const line=(label,row,strong)=>`<tr class="${strong?'is-main':''}"><th scope="row">${iEsc(label)}${row.matured?' <small>(venceu antes)</small>':''}</th><td>${brl(row.gross)}</td><td>${row.tax?'− '+brl(row.tax):result.exempt?'isento':'—'}</td><td><b>${brl(row.net)}</b></td><td class="${row.gain_net>=0?'is-good':'is-bad'}">${row.gain_net>=0?'+ ':''}${brl(row.gain_net)}</td></tr>`;
+  rows.innerHTML=(result.today?line('Hoje',result.today,false):'')+result.rows.map(row=>line(`${row.years} ${row.years===1?'ano':'anos'} · ${date(row.date)}`,row,row.years===5)).join('')+(result.maturity?line(`No vencimento · ${date(result.maturity.date)}`,result.maturity,false):'');
+  notes.textContent=[result.tax_note?`Líquido: ${result.tax_note}.`:'',...result.notes].filter(Boolean).join(' ');
+  box.dataset.state='ok';
+ }catch(error){
+  if(error.name==='AbortError'||seq!==outlookState.seq)return;
+  summary.textContent=error.message;rows.innerHTML='';notes.textContent='';box.dataset.state='error';
+ }finally{if(seq===outlookState.seq)box.removeAttribute('aria-busy')}
+}
+document.querySelector('#outlookExtra').addEventListener('input',scheduleOutlook);
+investmentForm.addEventListener('submit',async event=>{event.preventDefault();const button=investmentForm.querySelector('button[type="submit"]'),formMessage=document.querySelector('#investmentFormMessage');if(!canWrite){formMessage.textContent=localOnlyMessage();formMessage.className='message error';formMessage.hidden=false;return}button.disabled=true;try{const payload=investmentFormPayload();const id=payload.id;delete payload.id;const response=await fetch(id?`/api/investments/${id}`:'/api/investments',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}),result=await response.json();if(!response.ok)throw new Error(result.error||'Não foi possível salvar');closeInvestment();await loadInvestments();if(payload.auto_tracking)await updateMarketQuotes(true);showInvestmentMessage(id?'Investimento atualizado.':'Investimento cadastrado.')}catch(error){formMessage.textContent=error.message;formMessage.className='message error';formMessage.hidden=false}finally{button.disabled=false}});
 document.querySelector('#investmentRows').addEventListener('click',async event=>{const expand=event.target.closest('[data-expand-investment]'),retry=event.target.closest('[data-retry-history]'),edit=event.target.closest('[data-edit-investment]'),remove=event.target.closest('[data-delete-investment]');if(expand){const id=expand.dataset.expandInvestment,detail=document.querySelector(`[data-investment-detail="${id}"]`),opening=detail.hidden;document.querySelectorAll('[data-investment-detail]').forEach(row=>row.hidden=true);document.querySelectorAll('[data-expand-investment]').forEach(button=>button.setAttribute('aria-expanded','false'));if(opening){detail.hidden=false;expand.setAttribute('aria-expanded','true');loadAssetHistory(id)}return}if(retry){loadAssetHistory(retry.dataset.retryHistory,retry.dataset.retryPeriod||'3m');return}if(edit){openInvestment(portfolio.investments.find(item=>item.id===edit.dataset.editInvestment));return}if(remove&&confirm(investmentDeleteMessage(remove.dataset.deleteInvestment))){const response=await fetch(`/api/investments/${remove.dataset.deleteInvestment}`,{method:'DELETE'}),result=await response.json();if(!response.ok){showInvestmentMessage(result.error||'Não foi possível excluir',true);return}await loadInvestments();showInvestmentMessage('Investimento excluído.')}});document.querySelector('#investmentRows').addEventListener('change',event=>{const select=event.target.closest('[data-history-period]');if(select)loadAssetHistory(select.dataset.historyPeriod,select.value)});
 let marketRefreshPending=false;
 async function updateMarketQuotes(automatic=false){if(!canWrite||marketRefreshPending)return;marketRefreshPending=true;const button=document.querySelector('#refreshInvestments');button.disabled=true;button.textContent='Buscando cotações…';try{const response=await fetch('/api/investments/refresh'+(automatic?'?automatic=1':''),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),result=await response.json();if(!response.ok)throw new Error(result.error||'Falha na atualização');await displayPortfolioUpdate(result);if(!automatic||result.errors?.length){const details=(result.errors||[]).map(e=>`${e.name}: ${e.error}`).join(' · ');showInvestmentMessage(details|| (result.pending_quotes?'Cotações atualizadas. Os demais ativos entram na próxima consulta.':'Cotações e taxas atualizadas.'),!!result.errors?.length)}}catch(error){if(!automatic)showInvestmentMessage(error.message,true)}finally{button.disabled=false;button.textContent='Atualizar taxas e cotações';marketRefreshPending=false}}
@@ -1786,7 +1856,7 @@ function updateFixedIncomePreview(){
  preview.innerHTML=`<div><span>Saldo estimado hoje</span><strong>${brl(current)}</strong></div><div><span>Rendimento acumulado</span><strong>${brl(current-principal)}</strong></div>${monthly!=null&&mode!=='manual'?`<div><span>Taxa equivalente ao mês</span><strong>${percent(monthly*100)}</strong></div><div><span>Rendimento mensal estimado</span><strong>${active?brl(current*monthly):'—'}</strong></div>`:'<small>O saldo manual só muda quando você o atualiza.</small>'}${e.maturity_date.value&&today>=e.maturity_date.value?'<small>Rendimento limitado à data de vencimento.</small>':''}`;
 }
 investmentForm.querySelectorAll('[data-investment-money]').forEach(input=>input.addEventListener('input',()=>maskMoney(input)));
-investmentForm.addEventListener('input',updateFixedIncomePreview);investmentForm.addEventListener('change',updateFixedIncomePreview);
+investmentForm.addEventListener('input',updateFixedIncomePreview);investmentForm.addEventListener('change',updateFixedIncomePreview);investmentForm.addEventListener('input',event=>{if(event.target.id!=='outlookExtra')scheduleOutlook()});investmentForm.addEventListener('change',scheduleOutlook);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!investmentModal.hidden)closeInvestment()});
 let investmentLoadPending=false;
 async function refreshVisiblePortfolio(){if(document.querySelector('#trustDialog')?.open)return;if(!document.querySelector('#investmentOperationModal').hidden)return;if(!canWrite||document.hidden||document.querySelector('#investmentsPanel').hidden||investmentLoadPending||!investmentModal.hidden||!document.querySelector('#saleModal').hidden||!document.querySelector('#cashModal').hidden)return;investmentLoadPending=true;try{await loadInvestments();await updateMarketQuotes(true)}catch{}finally{investmentLoadPending=false}}

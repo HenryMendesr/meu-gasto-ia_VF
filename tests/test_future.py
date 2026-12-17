@@ -355,5 +355,91 @@ class FutureTests(unittest.TestCase):
         self.assertEqual(HORIZON, warning['months'])
 
 
+class OutlookTests(unittest.TestCase):
+    def setUp(self):
+        self.mock = patch.object(investments, 'investment_today', return_value=TODAY)
+        self.mock.start()
+
+    def tearDown(self):
+        self.mock.stop()
+
+    def form(self, **changes):
+        base = {'name': 'CDB Banco X', 'institution': 'Banco X', 'amount_invested': 10000, 'application_date': '2026-12-17',
+                'profitability_type': 'CDI', 'contracted_rate': 110, 'cdi_rate': 14.9, 'valuation_mode': 'automatic'}
+        return {**base, **changes}
+
+    def test_five_years_with_the_current_cdi_matches_the_compound_formula(self):
+        result = future.outlook(self.form())
+        annual = annual_cdi(110, 14.9)
+        self.assertAlmostEqual(annual * 100, result['annual_rate'], places=3)
+        by_year = {row['years']: row for row in result['rows']}
+        self.assertEqual([1, 3, 5, 10], list(by_year))
+        for years in (1, 3, 5, 10):
+            gross = 10000 * (1 + annual) ** (((date(2026 + years, 12, 17) - TODAY).days) / 365)
+            days = (date(2026 + years, 12, 17) - TODAY).days
+            tax = (gross - 10000) * future.tax_rate(days)
+            self.assertAlmostEqual(gross, by_year[years]['gross'], delta=0.02)
+            self.assertAlmostEqual(tax, by_year[years]['tax'], delta=0.02)
+            self.assertAlmostEqual(gross - tax, by_year[years]['net'], delta=0.02)
+        self.assertEqual(.15, future.tax_rate(1826))
+        self.assertAlmostEqual(by_year[5]['gross'] - 10000, by_year[5]['gain_gross'], delta=0.01)
+        self.assertIn('CDI', result['notes'][0])
+        self.assertIsNone(result['maturity'])
+
+    def test_missing_cdi_is_fetched_and_reported(self):
+        result = future.outlook(self.form(cdi_rate=None), cdi_fetcher=lambda: {'rate': 10.5, 'source': 'Banco Central do Brasil — SGS 12'})
+        self.assertEqual(10.5, result['cdi_rate'])
+        self.assertEqual('Banco Central do Brasil — SGS 12', result['cdi_source'])
+        self.assertAlmostEqual(annual_cdi(110, 10.5) * 100, result['annual_rate'], places=3)
+
+    def test_failed_cdi_lookup_asks_for_the_rate(self):
+        def broken():
+            raise OSError('sem rede')
+        with self.assertRaisesRegex(ValueError, 'Informe o CDI'):
+            future.outlook(self.form(cdi_rate=None), cdi_fetcher=broken)
+
+    def test_past_application_counts_the_term_from_today(self):
+        result = future.outlook(self.form(application_date='2026-06-17', profitability_type='Prefixado', contracted_rate=12, cdi_rate=None))
+        row = next(item for item in result['rows'] if item['years'] == 5)
+        self.assertEqual('2031-12-17', row['date'])
+        self.assertAlmostEqual(10000 * 1.12 ** ((date(2031, 12, 17) - date(2026, 6, 17)).days / 365), row['gross'], delta=0.02)
+        self.assertAlmostEqual(10000 * 1.12 ** ((TODAY - date(2026, 6, 17)).days / 365), result['today']['gross'], delta=0.02)
+
+    def test_future_application_counts_the_term_from_its_start(self):
+        result = future.outlook(self.form(application_date='2027-03-01'))
+        self.assertEqual('2032-03-01', next(item for item in result['rows'] if item['years'] == 5)['date'])
+        self.assertIsNone(result['today'])
+
+    def test_maturity_stops_the_yield_and_is_listed(self):
+        result = future.outlook(self.form(profitability_type='Prefixado', contracted_rate=12, cdi_rate=None, maturity_date='2028-12-17'))
+        by_year = {row['years']: row for row in result['rows']}
+        self.assertFalse(by_year[1]['matured'])
+        self.assertTrue(by_year[3]['matured'] and by_year[10]['matured'])
+        self.assertEqual(by_year[3]['gross'], by_year[10]['gross'])
+        self.assertEqual(by_year[3]['net'], by_year[10]['net'])
+        self.assertAlmostEqual(10000 * 1.12 ** ((date(2028, 12, 17) - TODAY).days / 365), result['maturity']['gross'], delta=0.02)
+        self.assertEqual(result['maturity']['net'], by_year[3]['net'])
+        self.assertIn('não considero reinvestimento', ' '.join(result['notes']))
+
+    def test_lci_is_exempt_and_custom_years_are_accepted(self):
+        result = future.outlook(self.form(name='LCI Banco Y'), years=[5, 2, 5, 20])
+        self.assertEqual([2, 5, 20], [row['years'] for row in result['rows']])
+        self.assertTrue(result['exempt'])
+        self.assertTrue(all(row['tax'] == 0 and row['net'] == row['gross'] for row in result['rows']))
+
+    def test_invalid_requests_are_rejected(self):
+        for kwargs in ({'years': [0]}, {'years': [51]}, {'years': 'x'}, {'years': list(range(1, 10))}):
+            with self.assertRaises(ValueError, msg=str(kwargs)):
+                future.outlook(self.form(), **kwargs)
+        with self.assertRaisesRegex(ValueError, 'Saldo manual'):
+            future.outlook(self.form(application_date='2026-06-17', valuation_mode='manual', current_value_manual=10500, current_value_date='2026-12-01'))
+        with self.assertRaisesRegex(ValueError, 'IPCA'):
+            future.outlook(self.form(profitability_type='IPCA + taxa', contracted_rate=6, cdi_rate=None))
+        with self.assertRaises(ValueError):
+            future.outlook(self.form(amount_invested=0))
+        with self.assertRaises(ValueError):
+            future.outlook('texto')
+
+
 if __name__ == '__main__':
     unittest.main()

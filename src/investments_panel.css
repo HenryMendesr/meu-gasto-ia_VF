@@ -6,3 +6,25 @@
 
 .investment-donut-layout{display:flex;align-items:center;gap:24px;margin-top:20px;flex-wrap:wrap}.investment-donut{display:block;width:clamp(160px,18vw,220px);max-width:100%;height:auto;flex:0 0 auto}.investment-donut-legend{list-style:none;padding:0;margin:0;flex:1;min-width:180px}.investment-donut-legend li{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink)}.investment-donut-swatch{width:10px;height:10px;border-radius:50%;flex-shrink:0}.investment-donut-label{flex:1;min-width:0;overflow-wrap:anywhere}.investment-donut-label small{display:block;margin-top:5px;color:var(--muted);font-size:11px}.investment-donut-legend strong{white-space:nowrap;font-variant-numeric:tabular-nums}.investment-donut-note{font-size:11px;color:var(--muted);line-height:1.6;margin:16px 0 0}
 @media(max-width:480px){.investment-donut-layout{flex-direction:column;gap:12px}.investment-donut{width:190px}.investment-donut-legend{width:100%;min-width:0}}
+
+/* Projeção da renda fixa no formulário */
+.fixed-outlook{grid-column:1/-1;display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.fixed-outlook[hidden]{display:none}
+.fixed-outlook[aria-busy="true"] .outlook-table-wrap{opacity:.5}
+.fixed-outlook[data-state="error"] .outlook-summary{color:var(--amber)}
+.outlook-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.outlook-extra{display:grid;gap:4px;color:var(--muted);font-size:12px}
+#outlookExtra{width:96px;max-width:96px}
+.outlook-summary{margin:0;color:var(--ink-2);font-size:13px;line-height:1.5}
+.outlook-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.outlook-table{width:100%;min-width:430px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.outlook-table th,.outlook-table td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.outlook-table th,.outlook-table td{background:transparent}
+.outlook-table thead th{color:var(--muted);font-size:12px;font-weight:600}
+.outlook-table thead th:first-child{text-align:left}
+.outlook-table tbody th{text-align:left;font-weight:600;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
+.outlook-table tr.is-main{background:color-mix(in srgb,var(--green) 9%,transparent)}
+.outlook-table tbody tr:last-child th,.outlook-table tbody tr:last-child td{border-bottom:0}
+.outlook-table small{color:var(--muted);font-weight:500}
+.outlook-notes{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

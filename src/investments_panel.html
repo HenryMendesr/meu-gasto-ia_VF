@@ -48,7 +48,13 @@
     <label class="fixed-field" id="investmentBalanceField" hidden>Saldo de referência (R$)<input name="current_value_manual" type="text" inputmode="decimal" data-investment-money placeholder="0,00" maxlength="18"></label>
     <label class="fixed-field" id="investmentBalanceDateField" hidden>Data do saldo informado<input name="current_value_date" type="date"></label>
     <div id="fixedIncomePreview" class="fixed-field fixed-income-preview" aria-live="polite">Informe o valor, a data e a taxa.</div>
-    <p class="fixed-field fixed-income-note">Estimativa bruta com juros compostos, proporcional aos dias e limitada ao vencimento. Sem impostos ou taxas. CDI e IPCA usam o índice de referência informado.</p>
+    <section id="fixedOutlook" class="fixed-field wide fixed-outlook" aria-live="polite" hidden>
+      <div class="outlook-head"><strong>Quanto rende daqui para frente</strong><label class="outlook-extra">Outro prazo (anos)<input id="outlookExtra" type="text" inputmode="numeric" maxlength="2" placeholder="Ex.: 7" autocomplete="off"></label></div>
+      <p id="outlookSummary" class="outlook-summary"></p>
+      <div class="outlook-table-wrap"><table class="outlook-table"><caption class="sr-only">Projeção da aplicação por prazo</caption><thead><tr><th scope="col">Prazo</th><th scope="col">Bruto</th><th scope="col">IR e IOF</th><th scope="col">Líquido</th><th scope="col">Ganho líquido</th></tr></thead><tbody id="outlookRows"></tbody></table></div>
+      <p id="outlookNotes" class="outlook-notes"></p>
+    </section>
+    <p class="fixed-field fixed-income-note">O saldo estimado de hoje é bruto, com juros compostos proporcionais aos dias e limitado ao vencimento. CDI e IPCA usam o índice de referência informado. A projeção acima já desconta IR e IOF.</p>
     <div class="image-box fixed-field"><strong>Importar dados de imagem</strong><div class="sub">Confira os dados extraídos antes de salvar.</div><input id="investmentImage" type="file" accept="image/png,image/jpeg,image/webp"><button id="extractInvestmentImage" class="secondary" type="button">Ler imagem</button><textarea id="ocrPreview" readonly hidden aria-label="Texto identificado"></textarea></div>
     <div id="investmentCashPreview" class="investment-cash-preview wide" aria-live="polite"></div>
     <button class="save" type="submit">Salvar investimento</button><div id="investmentFormMessage" class="message" hidden></div>

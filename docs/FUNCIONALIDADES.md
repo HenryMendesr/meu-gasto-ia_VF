@@ -231,3 +231,12 @@ Aba que projeta os próximos 12 meses (`GET /api/future`, cálculo em `src/futur
 - **Sobra que rende:** a sobra de cada mês é aplicada no último dia do mês e rende o percentual do CDI escolhido em Ajustes (padrão 100%, 0 deixa parada), usando o menor CDI salvo nas aplicações. Mês no vermelho resgata da carteira da sobra.
 - **Imposto no resgate:** rendimentos e patrimônio aparecem líquidos, como se tudo fosse resgatado: IR regressivo pela idade de cada aplicação (22,5% a 15%) e IOF nos primeiros 30 dias. LCI, LCA e incentivadas (pelo nome) são isentas. O bruto aparece ao lado.
 - **Avisos fixos:** é projeção com base no último ano e o CDI é mantido constante.
+
+### Projeção ao cadastrar renda fixa
+No formulário de renda fixa (Investir), assim que valor, data e taxa estão preenchidos, o app mostra quanto a aplicação rende em 1, 3, 5 e 10 anos (`POST /api/investments/outlook`, cálculo em `future.outlook`).
+
+- Com rentabilidade em CDI e o campo de CDI vazio, usa o CDI de hoje do Banco Central e preenche o campo.
+- Prazos contados a partir de hoje (ou da data da aplicação, se for futura). O campo "Outro prazo" acrescenta uma linha de 1 a 50 anos.
+- Cada linha traz bruto, IR e IOF no resgate, líquido e ganho líquido. LCI, LCA e incentivadas (pelo nome) são isentas.
+- Com vencimento, o valor para de render nele e a linha "No vencimento" aparece. Saldo manual não é projetado.
+- A taxa atual é mantida até o fim do prazo; o texto avisa que é estimativa.

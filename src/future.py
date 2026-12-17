@@ -103,6 +103,11 @@ def month_spending(rows: list[dict], month: str) -> float:
 
 
 # ------------------------------------------------------------ renda fixa
+def pt(value: float) -> str:
+    """Número para texto em português: 14,9 em vez de 14.9."""
+    return f'{value:g}'.replace('.', ',')
+
+
 def tax_rate(days: int) -> float:
     """IR regressivo da renda fixa pela idade da aplicação."""
     if days <= 180:
@@ -133,10 +138,10 @@ def rate_label(item: dict) -> str:
     rate = item.get('contracted_rate') or 0
     kind_name = item.get('profitability_type')
     if kind_name == 'CDI':
-        return f'{rate:g}% do CDI'
+        return f'{pt(rate)}% do CDI'
     if kind_name == 'IPCA + taxa':
-        return f'IPCA + {rate:g}% ao ano'
-    return f"{rate:g}% ao {'mês' if item.get('rate_period') == 'month' else 'ano'}"
+        return f'IPCA + {pt(rate)}% ao ano'
+    return f"{pt(rate)}% ao {'mês' if item.get('rate_period') == 'month' else 'ano'}"
 
 
 def fixed_income(store: dict, today: date, months: list[str]) -> dict:
@@ -401,13 +406,13 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
     if deficits:
         warnings.append({'code': 'deficit', 'text': f'Em {len(deficits)} {"mês" if len(deficits) == 1 else "meses"} os gastos projetados passam da renda.', 'months': deficits})
     if wealth_state['cdi_rates']:
-        rates = ' e '.join(f'{rate:g}%' for rate in wealth_state['cdi_rates'])
+        rates = ' e '.join(f'{pt(rate)}%' for rate in wealth_state['cdi_rates'])
         warnings.append({'code': 'cdi_constant', 'text': f'O CDI fica em {rates} ao ano o tempo todo (a taxa salva em cada investimento). O CDI real muda; é uma projeção com base no último ano.'})
     if wealth_state['ipca_rates']:
-        rates = ' e '.join(f'{rate:g}%' for rate in wealth_state['ipca_rates'])
+        rates = ' e '.join(f'{pt(rate)}%' for rate in wealth_state['ipca_rates'])
         warnings.append({'code': 'ipca_constant', 'text': f'O IPCA fica em {rates} ao ano, como salvo no investimento.'})
     if pool and cumulative_surplus:
-        percent_text = f'{setting["surplus_rate"]:g}'.replace('.', ',')
+        percent_text = pt(setting['surplus_rate'])
         annual_text = f'{surplus_annual * 100:.2f}'.replace('.', ',')
         warnings.append({'code': 'surplus_yield', 'text': f'A sobra de cada mês é aplicada no fim do mês e rende {percent_text}% do CDI ({annual_text}% ao ano), com IR e IOF no resgate. Mude ou desligue em Ajustes.'})
     elif setting['surplus_rate'] > 0 and cdi_reference is None and any(item['balance'] > 0 for item in result_months):
@@ -433,4 +438,86 @@ def project(user_id=None, mode='average', salary_raise=0, inflation=0, raise_fro
         'last_year': last_year,
         'investments': wealth_state['items'], 'skipped_investments': wealth_state['skipped'],
         'warnings': warnings,
+    }
+
+
+# ------------------------------------------- quanto uma aplicação rende daqui a N anos
+OUTLOOK_YEARS = (1, 3, 5, 10)
+
+
+def add_years(day: date, years: int) -> date:
+    try:
+        return day.replace(year=day.year + years)
+    except ValueError:                       # 29 de fevereiro
+        return day.replace(year=day.year + years, day=28)
+
+
+def outlook_years(years) -> list[int]:
+    if years in (None, '', []):
+        return list(OUTLOOK_YEARS)
+    if not isinstance(years, (list, tuple)):
+        raise ValueError('Prazos inválidos')
+    try:
+        values = sorted({int(year) for year in years})
+    except (TypeError, ValueError) as exc:
+        raise ValueError('Prazos inválidos') from exc
+    if not values or len(values) > 8 or values[0] < 1 or values[-1] > 50:
+        raise ValueError('Escolha até 8 prazos, de 1 a 50 anos')
+    return values
+
+
+def outlook(payload: dict, years=None, cdi_fetcher=None) -> dict:
+    """Projeção de uma aplicação de renda fixa (ainda sem salvar) com a taxa atual mantida até o prazo.
+
+    Os valores saem brutos e líquidos de IOF e IR, como se o resgate fosse feito na data.
+    Sem CDI informado, usa o CDI de hoje do Banco Central."""
+    if not isinstance(payload, dict):
+        raise ValueError('Dados do investimento inválidos')
+    horizons = outlook_years(years if years is not None else payload.get('outlook_years'))
+    data = {key: value for key, value in payload.items() if key != 'outlook_years'}
+    data['type'] = 'Renda fixa'
+    cdi_source = None
+    if data.get('profitability_type') == 'CDI' and data.get('cdi_rate') in (None, ''):
+        try:
+            fetched = (cdi_fetcher or investments.fetch_cdi_rate)()
+            data['cdi_rate'], cdi_source = fetched['rate'], fetched['source']
+        except Exception as exc:             # rede, resposta fora do padrão, etc.
+            raise ValueError('Não consegui buscar o CDI de hoje. Informe o CDI anual de referência.') from exc
+    item = investments.normalize_payload(data)
+    if investments.fixed_mode(item) == 'manual':
+        raise ValueError('Saldo manual não rende sozinho. Escolha atualização automática para projetar.')
+    annual = investments.fixed_annual_rate(item)
+    if annual is None:
+        raise ValueError('Informe o CDI de referência.' if item['profitability_type'] == 'CDI' else 'Informe o IPCA de referência.')
+
+    today = investments.investment_today()
+    start = date.fromisoformat(item['application_date'])
+    maturity = date.fromisoformat(item['maturity_date']) if item.get('maturity_date') else None
+    principal = item['amount_invested']
+    exempt = bool(EXEMPT_NAME.search(fold(item['name'])))
+
+    def row(day: date, **extra) -> dict:
+        stop = min(day, maturity) if maturity else day
+        gross = investments.fixed_base_value(item, day)
+        tax = 0.0 if exempt else redemption_tax(gross - principal, max(0, (stop - start).days))
+        return {'date': day.isoformat(), 'gross': round(gross, 2), 'gain_gross': round(gross - principal, 2),
+                'tax': round(tax, 2), 'net': round(gross - tax, 2), 'gain_net': round(gross - tax - principal, 2),
+                'matured': bool(maturity and day > maturity), **extra}
+
+    base = max(today, start)
+    rows = [row(add_years(base, count), years=count) for count in horizons]
+    notes = []
+    if item['profitability_type'] == 'CDI':
+        notes.append(f"O CDI fica em {pt(item['cdi_rate'])}% ao ano até o fim do prazo. O CDI real muda, então é uma estimativa.")
+    elif item['profitability_type'] == 'IPCA + taxa':
+        notes.append(f"O IPCA fica em {pt(item['ipca_rate'])}% ao ano até o fim do prazo.")
+    if any(item_row['matured'] for item_row in rows):
+        notes.append('Depois do vencimento o valor não rende mais: não considero reinvestimento.')
+    return {
+        'principal': principal, 'annual_rate': round(annual * 100, 4), 'monthly_rate': round(math.expm1(math.log1p(annual) / 12) * 100, 4),
+        'cdi_rate': item.get('cdi_rate'), 'cdi_source': cdi_source, 'exempt': exempt,
+        'tax_note': 'isento (nome indica LCI, LCA ou incentivada)' if exempt else 'IR regressivo (22,5% a 15%) e IOF até 30 dias, como se resgatasse na data',
+        'today': row(today) if today >= start else None,
+        'maturity': row(maturity, years=None) if maturity and maturity > today else None,
+        'rows': rows, 'notes': notes,
     }
