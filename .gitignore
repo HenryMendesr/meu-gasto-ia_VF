@@ -15,3 +15,6 @@ data/auth.json
 .env.local
 .vercel/
 
+.venv/
+venv/
+.pytest_cache/
