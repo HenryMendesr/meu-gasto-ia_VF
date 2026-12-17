@@ -247,3 +247,6 @@ Seção em Investir, abaixo da lista de investimentos ativos (`GET /api/investme
 - Respeita resgates parciais já feitos, o vencimento e a isenção de LCI, LCA e incentivadas.
 - CDB em CDI sem CDI salvo usa o CDI de hoje do Banco Central só na projeção, sem alterar o cadastro.
 - Saldo manual e itens sem taxa de referência ficam fora e são listados com o motivo.
+
+### Gráfico de projeção em cada renda fixa
+Ao abrir um investimento de renda fixa em Investir, abaixo do histórico aparece o card "Quanto vai render" (`src/asset_forecast.js`): curva do valor bruto e líquido de hoje até o prazo (1, 3, 5, 10, 20 ou 30 anos), com a linha do valor aplicado, o ponto de vencimento quando houver, consulta por data ao passar o mouse e os quatro números do prazo (saldo hoje, líquido, ganho líquido, IR e IOF). O prazo é o mesmo da seção "Quanto vai render" da carteira.

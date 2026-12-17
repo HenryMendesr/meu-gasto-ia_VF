@@ -321,6 +321,21 @@ class FutureTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             future.portfolio_outlook(years=[0])
 
+    def test_registered_investment_curve_runs_from_today_to_the_term(self):
+        self.fixed_income()
+        for years in (1, 5, 30):
+            item = future.portfolio_outlook(years=[years])['items'][0]
+            curve, row = item['curve'], item['rows'][0]
+            self.assertLessEqual(len(curve), 62)
+            self.assertEqual(TODAY.isoformat(), curve[0]['date'])
+            self.assertEqual(item['today']['gross'], curve[0]['gross'])
+            self.assertEqual(row['date'], curve[-1]['date'])
+            self.assertEqual((row['gross'], row['net']), (curve[-1]['gross'], curve[-1]['net']))
+            self.assertEqual(sorted(point['date'] for point in curve), [point['date'] for point in curve])
+            self.assertTrue(all(b['gross'] >= a['gross'] for a, b in zip(curve, curve[1:])))
+        self.assertEqual(date(2027, 2, 28), future.add_months(date(2026, 12, 31), 2))
+        self.assertEqual(date(2028, 2, 29), future.add_months(date(2026, 12, 29), 14))
+
     def test_failed_cdi_lookup_lists_the_item_as_skipped(self):
         self.fixed_income(cdi_rate=None)
         def broken():

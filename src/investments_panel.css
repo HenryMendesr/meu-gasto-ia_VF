@@ -42,3 +42,12 @@
 .forecast-table tfoot th,.forecast-table tfoot td{border-top:1px solid var(--line-strong);border-bottom:0;font-weight:700}
 .forecast-table tfoot th{text-align:left;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
 .forecast-line{color:var(--green)}
+
+/* Gráfico de projeção no detalhe do ativo */
+.ad-forecast-host{margin-top:16px}
+.ad-forecast-host:empty{display:none}
+.ad-card .ad-svg .ad-gross-line{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-dasharray:4 5;opacity:.7;vector-effect:non-scaling-stroke}
+.ad-card .ad-svg .ad-maturity{stroke:var(--amber)}
+.ad-card .ad-legend i.ad-legend-gross{border-top:2px dashed var(--ink-2)}
+.ad-forecast-loading{min-height:0;padding:18px 22px}
+.ad-forecast .ad-position{margin-top:18px}

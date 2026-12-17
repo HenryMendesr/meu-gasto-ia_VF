@@ -466,7 +466,14 @@ def outlook_years(years) -> list[int]:
     return values
 
 
-def outlook_item(item: dict, horizons: list[int], cdi_source: str | None = None) -> dict | None:
+def add_months(day: date, months: int) -> date:
+    index = day.year * 12 + day.month - 1 + months
+    year, month = divmod(index, 12)
+    month += 1
+    return date(year, month, min(day.day, month_end(f'{year:04d}-{month:02d}').day))
+
+
+def outlook_item(item: dict, horizons: list[int], cdi_source: str | None = None, curve_years: int | None = None) -> dict | None:
     """Projeção de uma renda fixa já normalizada, levando em conta resgates parciais já feitos."""
     today = investments.investment_today()
     now = investments.fixed_state(item, today)
@@ -478,16 +485,27 @@ def outlook_item(item: dict, horizons: list[int], cdi_source: str | None = None)
     principal = now['principal']
     exempt = bool(EXEMPT_NAME.search(fold(item['name'])))
 
-    def row(day: date, **extra) -> dict:
+    def priced(day: date) -> tuple[float, float]:
         stop = min(day, maturity) if maturity else day
         gross = investments.fixed_state(item, day)['value']
-        tax = 0.0 if exempt else redemption_tax(gross - principal, max(0, (stop - start).days))
+        return gross, 0.0 if exempt else redemption_tax(gross - principal, max(0, (stop - start).days))
+
+    def row(day: date, **extra) -> dict:
+        gross, tax = priced(day)
         return {'date': day.isoformat(), 'gross': round(gross, 2), 'gain_gross': round(gross - principal, 2),
                 'tax': round(tax, 2), 'net': round(gross - tax, 2), 'gain_net': round(gross - tax - principal, 2),
                 'matured': bool(maturity and day > maturity), **extra}
 
     base = max(today, start)
     rows = [row(add_years(base, count), years=count) for count in horizons]
+    curve = []
+    if curve_years:
+        months = curve_years * 12
+        step = max(1, math.ceil(months / 60))
+        days = [add_months(base, number) for number in range(0, months, step)] + [add_years(base, curve_years)]
+        for day in days:
+            gross, tax = priced(day)
+            curve.append({'date': day.isoformat(), 'gross': round(gross, 2), 'net': round(gross - tax, 2)})
     notes = []
     if item['profitability_type'] == 'CDI':
         notes.append(f"O CDI fica em {pt(item['cdi_rate'])}% ao ano até o fim do prazo. O CDI real muda, então é uma estimativa.")
@@ -501,7 +519,7 @@ def outlook_item(item: dict, horizons: list[int], cdi_source: str | None = None)
         'tax_note': 'isento (nome indica LCI, LCA ou incentivada)' if exempt else 'IR regressivo (22,5% a 15%) e IOF até 30 dias, como se resgatasse na data',
         'today': row(today) if today >= start else None,
         'maturity': row(maturity, years=None) if maturity and maturity > today else None,
-        'rows': rows, 'notes': notes,
+        'rows': rows, 'curve': curve, 'notes': notes,
     }
 
 
@@ -560,7 +578,7 @@ def portfolio_outlook(user_id=None, years=None, cdi_fetcher=None) -> dict:
         if investments.fixed_annual_rate(data) is None:
             skipped.append({'id': raw['id'], 'name': name, 'reason': 'Sem IPCA de referência: informe a taxa no investimento para projetar.'})
             continue
-        result = outlook_item(data, horizons, source)
+        result = outlook_item(data, horizons, source, max(horizons))
         if result:
             items.append({'id': raw['id'], 'name': name, 'institution': raw.get('institution', ''), 'rate': rate_label(raw), **result})
     totals = []
